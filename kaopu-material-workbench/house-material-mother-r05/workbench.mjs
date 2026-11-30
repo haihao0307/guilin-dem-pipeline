@@ -18,6 +18,7 @@ const prefs = {
 };
 let active=null, render=null, initializing=null, teacher=null, teacherEpoch=0;
 let busyGallery=false, galleryEpoch=0, studentOnly=false;
+let spriteLoad=null;
 let labActive=null;
 const sourceRevision='1734037193f4383c0478cf0f5d84955de599e9b1';
 const labCases={
@@ -37,13 +38,14 @@ function save() {
 
 for (const preset of QUALITY_PRESETS) $('quality').append(new Option(preset.label,preset.id));
 
-for (const item of ROCK_CASES) {
+for (const [index,item] of ROCK_CASES.entries()) {
   const button=document.createElement('button');
   button.className='card';
   button.type='button';
   button.dataset.case=item.id;
   const poster=document.createElement('div');
   poster.className='poster';
+  poster.style.backgroundPosition=`${index%5*25}% ${Math.floor(index/5)*100}%`;
   const message=document.createElement('span');
   message.textContent='正在生成';
   poster.append(message);
@@ -56,6 +58,28 @@ for (const item of ROCK_CASES) {
   $('gallery').append(button);
 }
 
+function loadDefaultPreviews() {
+  if (!spriteLoad) {
+    spriteLoad=new Promise(resolve=>{
+      const sprite=new Image();
+      sprite.onload=()=>resolve(true);
+      sprite.onerror=()=>resolve(false);
+      sprite.src=new URL('./rock-gallery.webp',import.meta.url);
+    });
+  }
+  return spriteLoad.then(available=>{
+    if (!available) return;
+    for (const item of ROCK_CASES) {
+      const poster=thumbnails.get(item.id);
+      if (poster.dataset.ready==='true') continue;
+      if (JSON.stringify(recipes.get(item.id))!==JSON.stringify(normalizeRecipe(item))) continue;
+      poster.replaceChildren();
+      poster.classList.add('sprite');
+      poster.dataset.ready='true';
+    }
+  });
+}
+
 async function renderGallery() {
   if (busyGallery || active || labActive || [...thumbnails.values()].every(p=>p.dataset.ready==='true')) return;
   const epoch=++galleryEpoch;
@@ -65,6 +89,12 @@ async function renderGallery() {
   canvas.height=180;
   let gallery;
   try {
+    await loadDefaultPreviews();
+    if (active || labActive || epoch!==galleryEpoch) return;
+    if ([...thumbnails.values()].every(p=>p.dataset.ready==='true')) {
+      $('galleryState').textContent='十个画面均由当前学生函数生成。点开可看形状、斑纹与老师对照。';
+      return;
+    }
     gallery=await createRockRenderer(canvas,{preserveDrawingBuffer:true});
     gallery.setQuality('thumbnail');
     gallery.setFilter(true);
@@ -79,6 +109,7 @@ async function renderGallery() {
       image.alt='';
       image.src=canvas.toDataURL('image/webp',.89);
       poster.replaceChildren(image);
+      poster.classList.remove('sprite');
       poster.dataset.ready='true';
     }
     $('galleryState').textContent='十个画面均由当前学生函数生成。点开可看形状、斑纹与老师对照。';

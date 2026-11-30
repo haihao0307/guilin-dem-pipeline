@@ -400,15 +400,13 @@ vec3 sampleRay(vec2 coord) {
 }
 void main() {
     vec2 point=gl_FragCoord.xy;
-    vec3 linear;
-    if(uSamples<=1) {
-        linear=sampleRay(point);
-    } else {
-        linear=.25*(sampleRay(point+vec2(-.25,-.25))+
-                    sampleRay(point+vec2(.25,-.25))+
-                    sampleRay(point+vec2(-.25,.25))+
-                    sampleRay(point+vec2(.25,.25)));
+    int count=clamp(uSamples*uSamples,1,4);
+    vec3 linear=vec3(0.);
+    for(int i=0;i<count;i++) {
+        vec2 offset=(vec2(float(i%2),float(i/2))-.5)*.5;
+        linear+=sampleRay(point+(count==1?vec2(0.):offset));
     }
+    linear/=float(count);
     vec3 encoded=pow(clamp(linear,0.,1.),vec3(1./2.2));
     outColor=vec4(encoded,1.);
 }
