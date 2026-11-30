@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HOUSE 材质工作台 R01</title>
+  <style>
+    :root{color-scheme:dark;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif;background:#111617;color:#f1f0e9;--panel:#1a2223;--line:#344142;--muted:#b5bfbd;--accent:#cae3cc}
+    *{box-sizing:border-box}
+    body{margin:0}
+    [hidden]{display:none!important}
+    a{color:var(--accent)}
+    button,input,select{font:inherit;color:inherit}
+    button{cursor:pointer}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    header{border-bottom:1px solid var(--line);background:#161d1e}
+    .masthead{max-width:1680px;padding:21px clamp(16px,3vw,48px);margin:auto;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+    h1{font-size:clamp(1.35rem,2vw,1.9rem);letter-spacing:.025em;margin:0}
+    .version{color:var(--accent);font-size:.9rem}
+    .layout{max-width:1680px;margin:auto;padding:20px clamp(12px,2.2vw,32px);display:grid;grid-template-columns:255px minmax(0,1fr);gap:22px}
+    nav{min-width:0;max-height:calc(100dvh - 36px);position:sticky;top:16px;overflow:auto;align-self:start;scrollbar-color:#526664 var(--panel)}
+    label{display:block;color:var(--muted);font-size:.86rem}
+    input,select{display:block;width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;padding:7px 10px;margin:5px 0 10px;background:var(--panel)}
+    .group{margin:16px 0 0}
+    .group h3{font-size:.81rem;letter-spacing:.06em;margin:0 0 5px;color:var(--muted)}
+    .case{background:transparent;border:0;border-left:3px solid transparent;border-radius:3px;width:100%;text-align:left;padding:8px;display:flex;gap:8px;justify-content:space-between;align-items:baseline;min-height:42px}
+    .case:hover{background:#202c2c}
+    .case[aria-current=true]{background:#25342f;border-color:var(--accent);color:#e7f5e6}
+    .case small{color:var(--muted);font-size:.71rem;white-space:nowrap}
+    main{min-width:0}
+    .panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:0 0 12px}
+    h2{font-size:1.25rem;margin:0}
+    .status{font-size:.82rem;color:var(--accent);margin:2px 0 0}
+    .actions{display:flex;flex-wrap:wrap;gap:6px}
+    .actions button,.actions a{border:1px solid var(--line);border-radius:5px;background:var(--panel);padding:7px 10px;display:inline-block;text-decoration:none;font-size:.82rem}
+    .actions button[aria-pressed=true]{background:#25342f;border-color:#819f8c}
+    .viewport{background:#171d1e;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+    iframe{display:block;width:100%;height:580px;border:0;background:#171d1e}
+    .empty{color:var(--muted);margin:18px 0}
+    #compact{display:none}
+    @media(max-width:760px){
+      .masthead{padding:14px;gap:8px 12px}
+      .layout{display:block;padding:12px}
+      nav{display:none}
+      #compact{display:block;margin-bottom:12px}
+      #casePicker{font-size:16px}
+      .panel-head{padding-bottom:8px}
+      iframe{height:540px}
+    }
+  </style>
+</head>
+<body>
+  <header><div class="masthead"><h1>HOUSE 材质工作台</h1><span class="version">R01 · 31 个案例入口</span></div></header>
+  <div class="layout">
+    <nav aria-label="材质案例总览">
+      <label for="filter">查找案例</label>
+      <input id="filter" type="search" placeholder="例如木材、旧水泥、玻璃">
+      <div id="groups"></div>
+      <p class="empty" id="noMatches" hidden>没有符合的案例。</p>
+    </nav>
+    <main>
+      <div id="compact"><label for="casePicker">选择材质案例</label><select id="casePicker"></select></div>
+      <div class="panel-head">
+        <div><h2 id="activeTitle"></h2><p id="status" class="status" role="status"></p></div>
+        <div class="actions">
+          <button id="detail" type="button" aria-pressed="false" hidden>细看画质</button>
+          <a id="permalink" href="?case=r18-wet">本案例链接</a>
+        </div>
+      </div>
+      <div id="viewport" class="viewport"></div>
+    </main>
+  </div>
+  <script>
+    'use strict';
+    const root = new URL('../', location.href);
+    const stoneCases = [
+      ['wet', '01 湿石'], ['iq', '02 IQ 岩石'], ['volcanic', '03 火山岩'], ['analytic', '04 解析石头'],
+      ['05', '05 云状石灰'], ['06', '06 脏污混合'], ['07', '07 晶格矿物'],
+      ['08', '08 层理岩'], ['09', '09 磨损金属练习'], ['10', '10 方向风化']
+    ];
+    const atlas = [
+      ['石材', 'material-master-r01/', 'select', [['stone', '原石材母体']]],
+      ['木材', 'material-master-r03/receiver.html', 'receiver', [
+        ['warm', '暖褐原木'], ['aged', '深色旧木'], ['weathered', '浅色风化木'],
+        ['chestnut', '透明清漆木'], ['paint', '不透明油漆木']]],
+      ['金属', 'material-master-r03/street.html', 'select', [
+        ['lamp', '油漆钢灯杆'], ['rack', '镀锌晾衣架'], ['sign', '招牌钢框']]],
+      ['玻璃', 'material-master-r03/receiver.html', 'receiver', [['glass', '实体透明玻璃']]],
+      ['墙面', 'material-master-r01/', 'select', [['plaster', '灰泥 / 抹灰'], ['brick', '砖材母体']]],
+      ['道路', 'material-master-r03/street.html', 'select', [['asphalt', '柏油道路'], ['concrete', '水泥道路']]],
+      ['瓷砖', 'material-master-r04/', 'tile', [
+        ['glazed', '釉面长砖'], ['unglazed', '无釉陶砖'], ['mosaic', '陶瓷马赛克']]]
+    ];
+    const groups = [
+      ['石头与着色练习', stoneCases.map(([key, name], index) => ({
+        id: 'r18-' + key, key, name, version: 'R18', type: 'stone',
+        path: index < 4 ? 'anchors-r16.html' : 'study-r01/'
+      }))],
+      ...atlas.map(([group, path, type, rows]) => [group, rows.map(([key, name]) => ({
+        id: 'r03-' + key, key, name, path, type, version: type === 'tile' ? 'R03 / R04' : 'R03'
+      }))]),
+      ['道路与金属深化', [
+        ['concrete', '旧水泥'], ['asphalt', '旧沥青'], ['rack', '镀锌晾衣架'], ['sign', '油漆招牌钢框']
+      ].map(([key, name]) => ({
+        id: 'r06-' + key, key, name, version: 'R06', type: 'revision', path: 'material-master-r06/'
+      }))]
+    ];
+    const cases = groups.flatMap(([, records]) => records);
+    const $ = id => document.getElementById(id);
+    let active = null;
+    let observer = null;
+    let sharedRig = null;
+    let viewer = null;
+    let detail = null;
+
+    function runtime(win) {
+      return win.KAOPU_STUDIO || win.KAOPU_STUDIES;
+    }
+
+    function markActive() {
+      for (const button of $('groups').querySelectorAll('button')) {
+        button.setAttribute('aria-current', String(button.dataset.id === active?.id));
+      }
+    }
+
+    function drawGroups() {
+      const query = $('filter').value.trim().toLocaleLowerCase();
+      const children = [];
+      for (const [label, records] of groups) {
+        const filtered = records.filter(item =>
+          [label, item.name, item.version, item.key].join(' ').toLocaleLowerCase().includes(query));
+        if (!filtered.length) continue;
+        const section = document.createElement('section');
+        section.className = 'group';
+        const title = document.createElement('h3');
+        title.textContent = label;
+        section.append(title);
+        for (const item of filtered) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'case';
+          button.dataset.id = item.id;
+          button.textContent = item.name;
+          const version = document.createElement('small');
+          version.textContent = item.version;
+          button.append(version);
+          button.onclick = () => choose(item.id, true);
+          section.append(button);
+        }
+        children.push(section);
+      }
+      $('groups').replaceChildren(...children);
+      $('noMatches').hidden = children.length > 0;
+      markActive();
+    }
+
+    function caseUrl(item) {
+      const url = new URL(item.path, root);
+      url.searchParams.set('case', item.key);
+      if (item.type === 'stone') url.searchParams.set('embedded', '1');
+      return url;
+    }
+
+    function displayQuality(api) {
+      if (!api?.ready || detail === null) return;
+      const state = api.getState();
+      if (state.quality.width !== (detail ? 960 : 640)) {
+        api.setQuality({width: detail ? 960 : 640});
+        api.flushSave?.();
+      }
+    }
+
+    async function prepare(frame, item) {
+      if (frame !== viewer) return;
+      try {
+        const win = frame.contentWindow;
+        const doc = frame.contentDocument;
+        if (!doc?.body) throw new Error('材质页面无法读取');
+        const style = doc.createElement('style');
+        style.textContent = 'header,footer,.intro,aside>.families{display:none!important} body{overflow:hidden}';
+        doc.head.append(style);
+        const fit = () => {
+          if (frame !== viewer) return;
+          const next = Math.ceil(doc.body.getBoundingClientRect().height);
+          if (next > 0 && frame.clientHeight !== next) frame.style.height = next + 'px';
+        };
+        observer = new ResizeObserver(fit);
+        observer.observe(doc.body);
+        let loaded = false;
+        for (let attempt = 0; attempt < 180 && frame === viewer; attempt++) {
+          const api = runtime(win);
+          const canvas = doc.querySelector('canvas');
+          const state = doc.querySelector('#status');
+          loaded = item.type === 'stone' ? api?.ready :
+            item.type === 'revision' ? state?.textContent.trim().includes('实时') :
+            (win.__materialLab?.ready || win.__receiver?.ready || win.__tileLab?.ready);
+          if (loaded && canvas?.width > 1) break;
+          loaded = false;
+          await new Promise(resolve => setTimeout(resolve, 150));
+        }
+        if (frame !== viewer) return;
+        if (!loaded) throw new Error('材质渲染尚未就绪');
+        if (item.type === 'select') {
+          const target = doc.querySelector('[data-family="' + item.key + '"]');
+          if (!target) throw new Error('源页面缺少所选案例');
+          target.click();
+        }
+        if (item.type === 'stone') {
+          const api = runtime(win);
+          if (sharedRig) api.setRig(sharedRig);
+          displayQuality(api);
+        }
+        if (item.type === 'revision') {
+          const modes = [...doc.querySelectorAll('.channels [data-mode]')];
+          for (const mode of modes) {
+            mode.addEventListener('click', () => {
+              for (const option of modes) option.setAttribute('aria-pressed', String(option === mode));
+            });
+          }
+        }
+        fit();
+        $('status').textContent = item.version + ' · 实时案例';
+        frame.dataset.ready = item.id;
+      } catch (error) {
+        if (frame === viewer) $('status').textContent = error.message + '，请重新载入本案例。';
+      }
+    }
+
+    function choose(id, push) {
+      const item = cases.find(entry => entry.id === id) || cases[0];
+      if (item === active) return;
+      if (active?.type === 'stone' && viewer?.dataset.ready) {
+        const api = runtime(viewer.contentWindow);
+        sharedRig = api.getState().rig;
+        api.flushSave?.();
+      }
+      observer?.disconnect();
+      active = item;
+      const locationForCase = new URL(location.href);
+      locationForCase.searchParams.set('case', item.id);
+      if (push) history.pushState(null, '', locationForCase);
+      $('permalink').href = locationForCase;
+      $('casePicker').value = item.id;
+      $('activeTitle').textContent = item.name;
+      $('status').textContent = item.version + ' · 正在载入材质…';
+      $('detail').hidden = item.type !== 'stone';
+      markActive();
+      const frame = document.createElement('iframe');
+      frame.title = item.name + ' · 实时材质';
+      frame.allowFullscreen = true;
+      frame.addEventListener('load', () => prepare(frame, item), {once: true});
+      frame.src = caseUrl(item);
+      viewer = frame;
+      $('viewport').replaceChildren(frame);
+    }
+
+    for (const [label, records] of groups) {
+      const group = document.createElement('optgroup');
+      group.label = label;
+      for (const item of records) group.append(new Option(item.name + ' · ' + item.version, item.id));
+      $('casePicker').append(group);
+    }
+    $('casePicker').addEventListener('change', event => choose(event.target.value, true));
+    $('filter').addEventListener('input', drawGroups);
+    $('detail').addEventListener('click', () => {
+      detail = !detail;
+      $('detail').setAttribute('aria-pressed', String(detail));
+      if (viewer?.dataset.ready) displayQuality(runtime(viewer.contentWindow));
+    });
+    window.addEventListener('popstate', () => choose(new URLSearchParams(location.search).get('case'), false));
+    drawGroups();
+    choose(new URLSearchParams(location.search).get('case'), false);
+  </script>
+</body>
+</html>
