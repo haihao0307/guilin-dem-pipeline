@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Material Mother R05</title>
+  <link rel="icon" type="image/svg+xml" href="../house-material-mother-r03/KAOPULOGO-vector.svg">
+  <style>
+    :root{color-scheme:dark;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;background:#14191b;color:#eff1ed;--muted:#bbc6c4;--edge:#3a494b;--panel:#1d2629;--gap:12px}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0}
+    header{border-bottom:1px solid var(--edge);background:#1a2123}
+    .mast,main{max-width:1536px;padding:clamp(10px,2.1vw,25px);margin:auto}
+    .mast{display:flex;align-items:center;gap:11px;padding-block:15px}
+    .mast img{object-fit:contain}
+    h1{font-size:clamp(1.3rem,2.8vw,1.9rem);margin:0}
+    h2{margin:0;font-size:1.1rem}
+    .version{margin-left:auto;color:var(--muted);font-size:.85rem}
+    a{color:#c3e4d9}
+    button,input,select{font:inherit;color:inherit}
+    button{cursor:pointer}
+    button:disabled{cursor:default;opacity:.55}
+    :focus-visible{outline:2px solid #afd6cb;outline-offset:3px}
+    .gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap)}
+    .card{display:block;min-width:0;text-align:left;padding:0;border:1px solid var(--edge);border-radius:8px;background:var(--panel);overflow:hidden}
+    .card:hover{border-color:#8bb3a8}
+    .poster{position:relative;aspect-ratio:16/10;background:#242b2c;display:grid;place-items:center}
+    .poster img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;background:#e5e2dc}
+    .poster span{color:var(--muted);font-size:.8rem}
+    .card-name{display:block;padding:8px 11px;font-size:.94rem}
+    .gallery-note,.note{color:var(--muted);font-size:.88rem;margin:10px 0}
+    .lab{margin-top:20px;padding-top:14px;border-top:1px solid var(--edge)}
+    .lab-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:8px}
+    .lab-card{background:var(--panel);border:1px solid var(--edge);border-radius:7px;padding:11px;text-align:left}
+    .lab-card span{display:block;color:var(--muted);font-size:.82rem}
+    .lab-stage{width:100%;aspect-ratio:16/9;background:#202828;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+    .lab-stage iframe{width:100%;height:100%;border:0}
+    .nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+    .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+    .pair[data-single=true]{grid-template-columns:minmax(0,1fr);max-width:1000px;margin:auto}
+    figure{margin:0;min-width:0}
+    figcaption{font-size:.86rem;font-weight:650;margin-bottom:5px}
+    .view{aspect-ratio:16/9;border-radius:8px;border:1px solid var(--edge);overflow:hidden;background:#e0ded9;position:relative}
+    .view iframe,.view canvas{display:block;border:0;width:100%;height:100%;object-fit:contain}
+    #student{touch-action:none;cursor:grab}
+    #student:active{cursor:grabbing}
+    .view-message{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:8px;text-align:center;color:#222c29;background:#e2e1db;font-size:.83rem}
+    .dock{margin-top:14px}
+    .tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:8px}
+    button.action,select,input[type=number],input[type=color]{padding:6px 9px;border-radius:5px;border:1px solid var(--edge);background:var(--panel);font-size:.86rem}
+    button.action:hover,button.action[aria-pressed=true]{background:#2e453f;border-color:#84aba0}
+    .tools label{display:inline-flex;align-items:center;gap:5px;font-size:.86rem}
+    .stats{font:.82rem/1.5 ui-monospace,monospace;color:#d3e5dc;margin:7px 0 14px;min-height:1.25em}
+    .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap);align-items:start}
+    details{background:#192325;border:1px solid var(--edge);padding:10px 12px;border-radius:7px;min-width:0}
+    summary{cursor:pointer;font-weight:650;font-size:.94rem;margin-bottom:8px}
+    .rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+    .field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 5px;font-size:.8rem;align-items:center;min-width:0}
+    .field input[type=range]{grid-column:1/-1;accent-color:#a8c7b5;min-width:0;width:100%;margin:4px 0}
+    .field output{color:#c9dacd;font:inherit}
+    .field input[type=number]{max-width:90px}
+    .seed{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:.85rem}
+    .layer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .layer{border:1px solid var(--edge);min-width:0;border-radius:5px;margin:0;padding:5px 8px;font-size:.8rem}
+    .layer legend{padding:0 3px}
+    .material-panel{grid-column:1/-1}
+    .material-panel .rows{grid-template-columns:repeat(5,minmax(0,1fr))}
+    @media(max-width:920px){.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.controls{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:540px){:root{--gap:8px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.card-name{font-size:.84rem;padding:6px 8px}figcaption{font-size:.74rem}.material-panel .rows{grid-template-columns:repeat(2,minmax(0,1fr))}.view-message{font-size:.72rem}}
+  </style>
+</head>
+<body>
+  <header><div class="mast">
+    <img src="../house-material-mother-r03/KAOPULOGO-vector.svg" width="40" height="32" alt="靠谱" id="brand">
+    <h1 lang="en">Material Mother</h1><span class="version">R05</span>
+  </div></header>
+  <main>
+    <section id="overview" aria-label="学生函数案例">
+      <div class="gallery" id="gallery"></div>
+      <p class="gallery-note" id="galleryState">正在生成学生函数画面…</p>
+      <section class="lab" aria-label="实验室">
+        <h2>实验室</h2>
+        <div class="lab-cards">
+          <button class="lab-card" type="button" data-lab="moss">覆苔岩 · MOSS<span>岩面、苔层分布与簇状生长 · 原样移植</span></button>
+          <button class="lab-card" type="button" data-lab="chain">张力铁链 · TENSION<span>链节接触、拉伸、断裂与回弹 · 老师参考</span></button>
+        </div>
+      </section>
+    </section>
+    <section id="caseView" hidden aria-label="材质对照">
+      <div class="nav">
+        <button class="action" id="back">← 返回总览</button><h2 id="title"></h2>
+      </div>
+      <div id="pair" class="pair">
+        <figure id="teacherSide">
+          <figcaption id="teacherLabel">左 · 老师原画</figcaption>
+          <div class="view" id="teacherView"></div>
+        </figure>
+        <figure>
+          <figcaption>右 · 靠谱函数学生</figcaption>
+          <div class="view">
+            <canvas id="student" width="960" height="540" aria-label="可旋转的学生函数岩石"></canvas>
+            <p class="view-message" id="studentStatus" role="status">正在载入学生函数…</p>
+          </div>
+        </figure>
+      </div>
+      <div class="dock">
+        <div class="tools">
+          <button class="action" id="rotate" aria-pressed="false" disabled>播放旋转</button>
+          <button class="action" id="resetView" disabled>镜头复位</button>
+          <button class="action" id="zoomIn" disabled aria-label="放大">＋</button>
+          <button class="action" id="zoomOut" disabled aria-label="缩小">−</button>
+          <label>观察精度<select id="quality" disabled></select></label>
+          <label><input type="checkbox" id="filter" checked disabled>采样滤波</label>
+          <label>观察通道<select id="channel" disabled>
+            <option value="0">成品</option><option value="1">底色</option><option value="2">法线</option>
+            <option value="3">粗糙度</option><option value="4">层遮罩</option>
+          </select></label>
+          <button class="action" id="compareMode">只看学生</button>
+        </div>
+        <p class="stats" id="stats" aria-live="off"></p>
+        <div class="controls" id="controls"></div>
+        <p class="note" id="caseNote"></p>
+        <p class="note">右侧从种子、形状函数和材料层现场求值。左侧保留老师的原始光照和镜头。05–10 共用 02 的默认形体参数。</p>
+      </div>
+    </section>
+    <section id="labView" hidden aria-label="实验室参考">
+      <div class="nav"><button class="action" id="fromLab">← 返回总览</button><h2 id="labTitle"></h2></div>
+      <div class="lab-stage" id="labStage" hidden></div>
+      <p class="note" id="labNote"></p>
+      <p><a id="labPrimary" target="_blank" rel="noopener"></a></p>
+      <p><a id="labOriginal" target="_blank" rel="noopener">mrdoob 老师原作</a> · <a id="labSource" target="_blank" rel="noopener">固定源码</a></p>
+    </section>
+  </main>
+  <script type="module" src="./workbench.mjs"></script>
+</body>
+</html>
