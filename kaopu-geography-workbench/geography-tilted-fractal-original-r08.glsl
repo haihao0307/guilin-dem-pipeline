@@ -1,0 +1,1 @@
+for(float i,g,e,s;++i<99.;){vec3 p=vec3((FC.xy-.5*r)/r.y*4.+vec2(0,1),g-6.)*rotate3D(6.,vec3(9,0,1));p.xz*=rotate2D(t*.3);s=3.;for(int i;i++<19;p=vec3(0,4.03,-1)-abs(abs(p)*e-vec3(3,4.05,3)))s*=e=7.5/dot(p,p*.47);g+=3.*p.y/s*.3;s=log2(s)-g;o.rgb+=hsv(.5*e,.5,s/7e2);}
