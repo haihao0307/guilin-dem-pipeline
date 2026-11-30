@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../kaopu-framework-logo.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>岩壁地道 R02 · General Framework</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#181b1c;color:#f4f1eb;font:16px system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:24px 16px}a{color:#c5dddf}h1{margin:16px 0 4px}
+p{margin:8px 0}canvas{display:block;width:100%;aspect-ratio:16/9;background:#090a0b;object-fit:contain;margin:18px 0 12px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button,select{font:inherit;padding:6px 14px;color:inherit;background:#303638;border:1px solid #778282;border-radius:5px}button:disabled{opacity:.5}
+</style>
+<script type="module" src="./run.mjs"></script>
+</head>
+<body><main>
+<a href="../general-framework-r01/">返回地理工作台</a>
+<h1>岩壁地道 R02</h1>
+<p>Underground Passageway · Shane · <a href="https://www.shadertoy.com/view/XdcfDf">Shadertoy 原作</a></p>
+<canvas id="scene" width="640" height="360" aria-label="岩壁地道实时场景"></canvas>
+<div class="controls">
+<button id="pause" disabled>暂停</button>
+<button id="restart" disabled>重播</button>
+<label>画面采样 <select id="size" disabled><option value="384">384 × 216</option><option value="480">480 × 270</option><option value="640" selected>640 × 360</option><option value="960">960 × 540</option><option value="1280">1280 × 720</option><option value="1920">1920 × 1080</option></select></label>
+<label>岩壁采样（Buffer A） <select id="buffer-size" disabled><option value="follow" selected>跟随画面</option><option value="384">384 × 216</option><option value="640">640 × 360</option><option value="960">960 × 540</option><option value="1280">1280 × 720</option></select></label>
+</div>
+<p id="status" role="status">正在加载原作着色器与岩石纹理…</p>
+<p><a href="./NOTICE.md">原作、通道与许可记录</a></p>
+</main></body></html>
+
