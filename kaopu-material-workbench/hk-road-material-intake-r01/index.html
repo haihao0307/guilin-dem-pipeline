@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>香港道路 · 旧路面与瓷砖 R01</title>
+  <style>
+    :root{color-scheme:dark;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;color:#edf1e9;background:#141b1a;--line:#354640;--muted:#bdc9c2;--accent:#cae6ce}
+    *{box-sizing:border-box}
+    body{margin:0}
+    [hidden]{display:none!important}
+    header{border-bottom:1px solid var(--line);background:#1a2420}
+    .top,main{max-width:1580px;padding:clamp(12px,2.5vw,30px);margin:auto}
+    .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+    h1{font-size:clamp(1.25rem,3vw,1.85rem);margin:0}
+    h2{font-size:1.12rem;margin:0}
+    a{color:var(--accent)}
+    small{color:var(--muted)}
+    .intake{display:grid;grid-template-columns:210px minmax(0,1fr);gap:18px}
+    .group{margin:0 0 16px}
+    .group h2{font-size:.9rem;color:var(--muted);margin:0 0 6px}
+    button{width:100%;min-height:44px;background:transparent;color:inherit;border:1px solid var(--line);border-radius:5px;cursor:pointer;font:inherit;text-align:left;padding:8px;margin:0 0 5px}
+    button:hover,button[aria-current=true]{background:#293a32}
+    button[aria-current=true]{border-color:#8da892}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .selection{min-width:0}
+    .case-info{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:7px;margin:0 0 12px}
+    .frame{border:1px solid var(--line);border-radius:7px;overflow:hidden;min-height:240px;background:#19201e}
+    iframe{border:0;display:block;width:100%;height:690px;background:#eae8e2}
+    .note{max-width:76ch;color:var(--muted);font-size:.88rem;margin:0 0 16px}
+    @media(max-width:740px){.intake{display:block}.group{margin-bottom:8px}.group button{width:auto;margin-right:4px}.case-info{margin-top:12px}}
+  </style>
+</head>
+<body>
+  <header><div class="top">
+    <a id="back" href="../hk-road.html?view=area-3&amp;height=xywave10&amp;semantic=compact&amp;elevated=packed">香港道路</a>
+    <h1>旧路面与瓷砖</h1><small>接收 R01</small>
+  </div></header>
+  <main>
+    <p class="note">五个可调材质样段。实际道路和铺装的材质分配继续沿用现有片区资料。</p>
+    <div class="intake">
+      <nav aria-label="接入材质">
+        <section class="group">
+          <h2>路面 · R06</h2>
+          <button type="button" data-case="asphalt">旧沥青</button>
+          <button type="button" data-case="concrete">旧水泥</button>
+        </section>
+        <section class="group">
+          <h2>瓷砖 · R04</h2>
+          <button type="button" data-case="glazed">釉面长砖</button>
+          <button type="button" data-case="unglazed">无釉陶砖</button>
+          <button type="button" data-case="mosaic">陶瓷马赛克</button>
+        </section>
+      </nav>
+      <section class="selection">
+        <div class="case-info">
+          <h2 id="activeTitle"></h2><a id="permalink" href="?case=asphalt">本案例链接</a>
+        </div>
+        <div class="frame" id="viewport"></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    'use strict';
+    const buttons = [...document.querySelectorAll('button[data-case]')];
+    const roadCases = new Set(['asphalt','concrete']);
+    const isPages = location.hostname === 'haihao0307.github.io';
+    const viewport = document.querySelector('#viewport');
+    let current = null;
+    let observer = null;
+    if (isPages) document.querySelector('#back').hidden = true;
+
+    function choose(key, push) {
+      const button = buttons.find(candidate => candidate.dataset.case === key) || buttons[0];
+      const selected = button.dataset.case;
+      if (current === selected) return;
+      current = selected;
+      for (const entry of buttons) entry.setAttribute('aria-current', String(entry === button));
+      const link = new URL(location.href);
+      link.searchParams.set('case', selected);
+      if (push) history.pushState(null, '', link);
+      document.querySelector('#permalink').href = link;
+      document.querySelector('#activeTitle').textContent = button.textContent;
+      const road = roadCases.has(selected);
+      const path = isPages ? (road ? '../material-master-r06/' : '../material-master-r04/') :
+        (road ? './runtime/road/index.html' : './runtime/ceramic/index.html');
+      const source = new URL(path, location.href);
+      source.searchParams.set('case', selected);
+      observer?.disconnect();
+      const frame = document.createElement('iframe');
+      frame.title = button.textContent + ' · 实时材质';
+      frame.allowFullscreen = true;
+      frame.addEventListener('load', () => {
+        const doc = frame.contentDocument;
+        if (viewport.firstElementChild !== frame || !doc?.body) return;
+        const style = doc.createElement('style');
+        style.textContent = 'header,footer,aside>.families,aside>.note{display:none!important}body{overflow:hidden}';
+        doc.head.append(style);
+        const fit = () => {
+          const height = Math.ceil(doc.body.getBoundingClientRect().height);
+          if (height > 0 && frame.clientHeight !== height) frame.style.height = height + 'px';
+        };
+        observer = new ResizeObserver(fit);
+        observer.observe(doc.body);
+        fit();
+      }, {once:true});
+      frame.src = source;
+      viewport.replaceChildren(frame);
+    }
+
+    for (const button of buttons) button.onclick = () => choose(button.dataset.case, true);
+    const restore = () => choose(new URLSearchParams(location.search).get('case'), false);
+    window.addEventListener('popstate', restore);
+    restore();
+  </script>
+</body>
+</html>
