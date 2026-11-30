@@ -121,7 +121,11 @@ function nativeClick(frame, id) {
 
 function resetRock(scene) {
   nativeClick(scene.frame,'cameraReset');
-  if (scene.id === 'analytic') scene.api.setCamera({zoom:.87});
+  const {clientWidth,clientHeight} = scene.frame;
+  const stageAspect = clientWidth / Math.max(1,clientHeight);
+  const fit = Math.min(1,Math.max(.72,1.84 / stageAspect));
+  const zoom = (scene.id === 'analytic' ? .87 : 1) * fit;
+  if (zoom < 1) scene.api.setCamera({zoom});
 }
 
 function actualPixels(scene) {
