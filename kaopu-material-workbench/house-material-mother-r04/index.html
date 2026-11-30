@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Material Mother R04</title>
+  <link rel="icon" type="image/svg+xml" href="../house-material-mother-r03/KAOPULOGO-vector.svg">
+  <style>
+    :root{color-scheme:dark;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;background:#14191b;color:#eff1ed;--muted:#b6c1c0;--edge:#344245;--panel:#1d2629;--gap:12px}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0}
+    header{border-bottom:1px solid var(--edge);background:#1a2123}
+    .mast,main{max-width:1512px;padding:clamp(12px,2.5vw,26px);margin:auto}
+    .mast{display:flex;align-items:center;gap:11px;padding-block:16px}
+    .mast img{display:block;object-fit:contain}
+    .mast h1{font-size:clamp(1.35rem,2.8vw,1.9rem);margin:0;letter-spacing:.015em}
+    .version{color:var(--muted);font-size:.83rem;margin-left:auto}
+    a{color:#c3e4d9}
+    button{font:inherit;color:inherit;cursor:pointer}
+    :focus-visible{outline:2px solid #b6ded1;outline-offset:2px}
+    .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap)}
+    .card{display:block;width:100%;min-width:0;text-align:left;padding:0;border:1px solid var(--edge);border-radius:8px;background:var(--panel);overflow:hidden}
+    .card:hover{border-color:#92b8af;background:#293438}
+    .card img{display:block;width:100%;height:auto;aspect-ratio:552/423;object-fit:contain;background:#343a3c}
+    .card-name{display:block;font-size:.96rem;padding:9px 11px}
+    .summary{margin-top:18px;color:var(--muted);font-size:.91rem}
+    .nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px}
+    .nav h2{margin:0;font-size:1.15rem}
+    .button{padding:6px 10px;border-radius:5px;border:1px solid var(--edge);background:var(--panel);font-size:.88rem}
+    .button:hover,.button[aria-pressed=true]{border-color:#83aba0;background:#293b37}
+    .button:disabled{cursor:default;opacity:.55}
+    .pair-labels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-bottom:6px}
+    .pair-labels span{font-size:.9rem;font-weight:650}
+    .pair{position:relative;min-height:160px}
+    iframe{display:block;border:0;background:#1d272d;width:100%}
+    #working{height:380px;background:transparent}
+    #reference{position:absolute;z-index:1;inset:0 auto auto 0;width:calc((100% - var(--gap))/2);aspect-ratio:16/9;border-radius:9px;pointer-events:none}
+    .below{margin-top:14px}
+    .tools{display:flex;flex-wrap:wrap;gap:7px}
+    #state{color:#dae7df;margin:8px 0;font-size:.86rem}
+    .report{border-top:1px solid var(--edge);margin-top:14px;padding-top:12px;max-width:87ch}
+    .report h3{font-size:1rem;margin:0 0 4px}
+    .report p{margin:5px 0;color:var(--muted);font-size:.93rem}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card-name{font-size:.86rem;padding:7px}.pair-labels span{font-size:.78rem}.nav h2{font-size:.99rem}}
+  </style>
+</head>
+<body>
+  <header><div class="mast">
+    <img src="../house-material-mother-r03/KAOPULOGO-vector.svg" width="40" height="32" alt="靠谱">
+    <h1 lang="en">Material Mother</h1><span class="version">R04</span>
+  </div></header>
+  <main>
+    <section id="gallery" aria-label="十个石头与着色案例">
+      <div class="grid" id="caseGrid"></div>
+      <p class="summary">01–04 是四种石头形体，05–10 是同一 IQ 石形上的六个着色练习。点开任意一例做对照。</p>
+    </section>
+    <section id="comparison" hidden aria-label="老师与当前候选对照">
+      <div class="nav">
+        <button class="button" type="button" id="back">← 返回总览</button>
+        <h2 id="caseTitle"></h2>
+      </div>
+      <div class="pair-labels"><span id="referenceLabel"></span><span>右 · 当前候选</span></div>
+      <div class="pair" id="pair"></div>
+      <div class="below">
+        <div class="tools">
+          <button class="button" type="button" id="reset" disabled>镜头复位</button>
+          <button class="button" type="button" id="zoomIn" disabled>放大</button>
+          <button class="button" type="button" id="zoomOut" disabled>缩小</button>
+          <button class="button" type="button" id="detail" aria-pressed="false" disabled>细看 · 960</button>
+          <button class="button" type="button" id="originalIQ" aria-pressed="false" hidden disabled>切到 IQ 老师原画</button>
+        </div>
+        <p id="state" role="status"></p>
+        <div class="report">
+          <h3>这一例检查什么</h3>
+          <p id="progress"></p>
+          <p id="conditions"></p>
+          <p id="scope"></p>
+          <p><a id="sourceLink" href="../" target="_blank" rel="noopener">原工作台与来源</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const cases = [
+      ['wet','01 湿石','看湿膜高光、暗部与裂隙边界。右侧沿用老师的石形，并加了可调的湿润和表层响应。'],
+      ['iq','02 IQ 岩石','看切面转折、颗粒的尺度和云母高光。右侧保留 IQ 求交骨架，加入材质层控制。'],
+      ['volcanic','03 火山岩','看大孔的轮廓与侧壁、细孔和高光是否有层次。右侧保留原孔腔生成规则，表层响应另外控制。'],
+      ['analytic','04 解析石头','看等值面的断续体块、盒体裁切和解析法线。老师画面也有平裁面，比较时注意分开观察裁切和过亮高光。'],
+      ['05','05 云状石灰','看跨尺度云状色阶是否仍保留底层颗粒。练习主要改变底色和高光响应。'],
+      ['06','06 脏污混合','看大块覆盖和细碎污斑是否各有尺度。遮罩参与着色，缺少真实沉积过程的证据。'],
+      ['07','07 晶格矿物','看细胞内色差、晶界高亮和颗粒尺度。晶格形态来自最近与次近距离。'],
+      ['08','08 层理岩','看有方向的层带是否连续、局部扭曲是否自然。练习图样沿用同一石形。'],
+      ['09','09 磨损高光练习','看方向划痕、断续遮罩和高光宽度。材质响应仍是石形上的练习。'],
+      ['10','10 方向风化','看由局部高度到风化色阶的过渡和噪声尺度。现有方向在物体局部空间。']
+    ].map(([id,title,progress],index)=>({id,title,progress,study:index>=4}));
+    const $ = id => document.getElementById(id);
+    const api = frame => frame?.contentWindow.KAOPU_STUDIO || frame?.contentWindow.KAOPU_STUDIES;
+    const controls = ['reset','zoomIn','zoomOut','detail','originalIQ'];
+    const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+    let active = null;
+    let reference = null;
+    let working = null;
+    let resize = null;
+    let sync = null;
+    let mode = 'teacher';
+    let fullDetail = false;
+    let changes = null;
+
+    for (const item of cases) {
+      const button = document.createElement('button');
+      button.className = 'card';
+      button.type = 'button';
+      button.dataset.case = item.id;
+      const image = new Image(552,423);
+      image.src = '../thumbnails/' + item.id + '.png';
+      image.alt = '';
+      image.decoding = 'async';
+      const name = document.createElement('span');
+      name.className = 'card-name';
+      name.textContent = item.title;
+      button.append(image,name);
+      button.onclick = () => open(item.id,true);
+      $('caseGrid').append(button);
+    }
+
+    function sourceFor(id,study) {
+      const source = new URL(study ? '../study-r01/index.html' : '../anchors-r16.html',location.href);
+      source.searchParams.set('case',id);
+      return source;
+    }
+
+    function status(text) { $('state').textContent = text; }
+
+    function limitReferenceWrites(win) {
+      const setItem = win.Storage.prototype.setItem;
+      Object.defineProperty(win.Storage.prototype,'setItem',{configurable:true,writable:true,value(key,value) {
+        if (key !== 'KAOPU_MATERIAL_R16' && key !== 'KAOPU_MATERIAL_STUDIES_R01') {
+          return setItem.call(this,key,value);
+        }
+      }});
+    }
+
+    function viewLayout(frame,isRight) {
+      const doc = frame.contentDocument;
+      const style = doc.createElement('style');
+      style.textContent = `
+        html,body{margin:0!important;padding:0!important;overflow:hidden!important}
+        body>main{padding:0!important;margin:0!important;max-width:none!important}
+        header,body>main>nav,.sceneBar,.sceneFoot,#renderInfo,#comparisonBadge{display:none!important}
+        #sceneSection{margin:0!important}
+        #viewport{width:100%!important;aspect-ratio:16/9;height:auto!important;min-height:0!important;box-sizing:border-box}
+        ${isRight ? `#sceneSection{width:calc((100% - 12px)/2)!important;margin-left:auto!important}
+          #controlRoom{margin:14px 0 0!important}
+          #teacherCompare,#sources{display:none!important}`
+          : '#sceneSection{width:100%!important}#controlRoom,#sources,#referenceNote{display:none!important}'}
+      `;
+      doc.head.append(style);
+      if (isRight) {
+        const fit = () => {
+          if (frame !== working) return;
+          const height = Math.ceil(doc.querySelector('main').getBoundingClientRect().height) + 2;
+          if (height > 4 && frame.clientHeight !== height) frame.style.height = height + 'px';
+        };
+        resize = new ResizeObserver(fit);
+        resize.observe(doc.querySelector('main'));
+        fit();
+      }
+    }
+
+    async function waitFor(frame) {
+      for (let attempt=0;attempt<180;attempt++) {
+        if (frame !== reference && frame !== working) return null;
+        if (api(frame)?.ready) return api(frame);
+        const error = frame.contentDocument?.getElementById('error');
+        if (error && !error.hidden && error.textContent.trim()) throw Error(error.textContent.trim());
+        await delay(150);
+      }
+      throw Error('实时画面尚未载入。');
+    }
+
+    function frameFor(role,id,study) {
+      const frame = document.createElement('iframe');
+      frame.id = role;
+      frame.title = role === 'working' ? '右。当前候选实时画面和控制' : '左。老师或同石形基线';
+      frame.setAttribute('allow','fullscreen');
+      frame.src = sourceFor(id,study);
+      return frame;
+    }
+
+    async function prepare(frame,isRight,id) {
+      await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
+      if (frame !== reference && frame !== working) return null;
+      viewLayout(frame,isRight);
+      if (!isRight) limitReferenceWrites(frame.contentWindow);
+      const runtime = await waitFor(frame);
+      if (!runtime) return null;
+      if (runtime.getState().active !== id) throw Error('实时画面与所选案例不一致。');
+      runtime.stop();
+      runtime.draw();
+      if (!isRight && mode === 'teacher') {
+        frame.contentDocument.getElementById('teacherCompare').click();
+        runtime.draw();
+        if (!runtime.getState().teacher) throw Error('老师着色器未启用。');
+      }
+      frame.dataset.ready = id;
+      return runtime;
+    }
+
+    function setQuality() {
+      if (!working?.dataset.ready || !reference?.dataset.ready) return;
+      const width = fullDetail ? 960 : 640;
+      api(working).setQuality({width,samples:2});
+      api(reference).setQuality({width,samples:2});
+      changes = null;
+    }
+
+    function syncStudy() {
+      if (!active?.study || mode !== 'baseline' || !reference?.dataset.ready || !working?.dataset.ready) return;
+      const right = api(working).getState();
+      if (changes?.frames === right.frames) return;
+      const left = api(reference);
+      const current = {
+        frames:right.frames, camera:JSON.stringify(right.cameras[active.id]),
+        values:JSON.stringify(right.states[active.id]), rig:JSON.stringify(right.rig),
+        quality:JSON.stringify(right.quality)
+      };
+      if (current.camera !== changes?.camera) left.setCamera(right.cameras[active.id]);
+      if (current.rig !== changes?.rig) left.setRig(right.rig);
+      if (current.quality !== changes?.quality) left.setQuality(right.quality);
+      if (current.values !== changes?.values) left.setValues({...right.states[active.id],lessonAmount:0});
+      changes = current;
+    }
+
+    function setLabels() {
+      const baseline = mode === 'baseline';
+      $('referenceLabel').textContent = baseline ? '左 · IQ 石形基线' : active.study ? '左 · IQ 老师原画' : '左 · 老师原画';
+      $('originalIQ').textContent = baseline ? '切到 IQ 老师原画' : '回到同条件 IQ 基线';
+      $('originalIQ').setAttribute('aria-pressed',String(active.study && !baseline));
+      $('conditions').textContent = baseline ?
+        '左右共享镜头、灯光、观察通道和采样。左边把练习混合量固定为 0，右边显示当前练习的实际贡献。' :
+        active.study ? '左边回放 IQ 老师的原始观察条件。切回 IQ 石形基线，可锁定相同镜头和灯光比较练习的影响。' :
+        '初始镜头按老师的默认透视对齐。左边保留老师原光照和显示变换；右边可旋转、缩放和调材质。';
+      $('scope').textContent = active.study ?
+        '这项是自有着色练习，沿用 IQ 石形。左边的基线用于隔离着色变化。' :
+        '当前候选仍沿用老师的形体求值规则。这一页用于观察已经学到的部分，独立重建和细节一致性仍待验证。';
+    }
+
+    function transitionReady() {
+      for (const control of controls) $(control).disabled = false;
+      status(mode === 'baseline' ? '实时对照 · 镜头与灯光联动' : '实时对照 · 老师原光照');
+    }
+
+    async function changeReference() {
+      const item = active;
+      if (!item?.study) return;
+      mode = mode === 'baseline' ? 'teacher' : 'baseline';
+      setLabels();
+      $('originalIQ').disabled = true;
+      status('正在切换左侧…');
+      const id = mode === 'teacher' ? 'iq' : item.id;
+      const frame = frameFor('reference',id,mode === 'baseline');
+      const prior = reference;
+      reference = frame;
+      const ready = prepare(frame,false,id);
+      prior.replaceWith(frame);
+      try {
+        if (!await ready || active !== item || reference !== frame) return;
+        if (mode === 'baseline') { changes=null; syncStudy(); }
+        else api(frame).setQuality({width:fullDetail ? 960 : 640,samples:2});
+        transitionReady();
+      } catch (error) {
+        if (reference === frame) { $('originalIQ').disabled=false; status(error.message); }
+      }
+    }
+
+    function clear() {
+      clearInterval(sync);
+      resize?.disconnect();
+      changes=null;
+      reference=null;
+      working=null;
+      $('pair').replaceChildren();
+    }
+
+    async function open(id,push) {
+      const item = cases.find(candidate=>candidate.id===id) || null;
+      if (item === active) return;
+      clear();
+      active = item;
+      if (push) {
+        const route = new URL(location.href);
+        if (item) route.searchParams.set('case',item.id);
+        else route.searchParams.delete('case');
+        history.pushState(null,'',route);
+      }
+      $('gallery').hidden = Boolean(item);
+      $('comparison').hidden = !item;
+      window.scrollTo(0,0);
+      if (!item) return;
+      mode=item.study?'baseline':'teacher';
+      $('originalIQ').hidden=!item.study;
+      for (const control of controls) $(control).disabled=true;
+      $('caseTitle').textContent=item.title;
+      $('progress').textContent=item.progress;
+      $('sourceLink').href=sourceFor(item.study?'iq':item.id,false);
+      setLabels();
+      status('正在载入并排实时画面…');
+      const left = frameFor('reference',item.id,item.study);
+      const right = frameFor('working',item.id,item.study);
+      reference=left;
+      working=right;
+      const ready = Promise.all([prepare(left,false,item.id),prepare(right,true,item.id)]);
+      $('pair').append(right,left);
+      try {
+        const [a,b]=await ready;
+        if (!a || !b || active !== item || working !== right) return;
+        right.contentDocument.getElementById('cameraReset').click();
+        b.draw();
+        setQuality();
+        if (item.study) { syncStudy();sync=setInterval(syncStudy,100); }
+        transitionReady();
+      } catch (error) {
+        if (active === item && working === right) status(error.message);
+      }
+    }
+
+    $('back').onclick=()=>open(null,true);
+    $('reset').onclick=()=>{
+      working.contentDocument.getElementById('cameraReset').click();
+      api(working).draw();
+      syncStudy();
+    };
+    for (const zoom of ['zoomIn','zoomOut']) $(zoom).onclick=()=>{
+      working.contentDocument.getElementById(zoom).click();
+      api(working).draw();
+      syncStudy();
+    };
+    $('detail').onclick=()=>{
+      fullDetail=!fullDetail;
+      $('detail').setAttribute('aria-pressed',String(fullDetail));
+      setQuality();
+      syncStudy();
+    };
+    $('originalIQ').onclick=changeReference;
+    const fromAddress=()=>open(new URLSearchParams(location.search).get('case'),false);
+    window.addEventListener('popstate',fromAddress);
+    fromAddress();
+  </script>
+</body>
+</html>
