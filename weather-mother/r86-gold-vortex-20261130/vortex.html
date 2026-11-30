@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金边旋流 · Weather Mother R86</title>
+<style>
+body{margin:0;background:#101227;color:#fff3dc;font:14px system-ui}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 10px;background:#211b27eb;border:1px solid #ba97646a;border-radius:14px;white-space:nowrap}
+button{color:inherit;background:#3a2c39;border:1px solid #a08367;border-radius:8px;padding:6px 9px;cursor:pointer}
+#message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#stats{font-variant-numeric:tabular-nums}
+@media(max-width:500px){#hint{display:none}}
+</style>
+<canvas aria-label="三维金边旋流。方向键旋转，正负键缩放。" tabindex="0"></canvas>
+<p id="message" role="status" hidden></p>
+<aside aria-label="旋流控制">
+  <span id="hint">拖动环视 · 滚轮缩放</span>
+  <button id="play" type="button">暂停</button>
+  <button id="reset" type="button">重置镜头</button>
+  <span id="stats">启动中</span>
+</aside>
+<script id="frag" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform vec3 uEye;
+uniform mat3 uCamera;
+uniform float uTime;
+uniform int uSteps;
+out vec4 color;
+
+// The supplied GLSL uses log-radius, a wrapped depth term and octave dot products.
+// Evaluate the field in world coordinates so the camera can orbit independently.
+float cloudField(vec3 position, float radius, int steps, int index) {
+    float wrap = mod(-position.z, 5.0);
+    // Close the depth seam without introducing a bright plane during orbit.
+    wrap *= 1.0 - smoothstep(4.65, 5.0, wrap);
+    vec3 p = vec3(log(radius) - uTime * 0.1,
+                  exp2(min(wrap / radius, 6.0)) - 0.15, position.x);
+    float field = 1.0 - p.y;
+    float scale = 5.0;
+    for (int octave = 0; octave < 8; ++octave) {
+        if (octave > 5 && (steps < 60 || index > 52)) break;
+        field -= abs(dot(sin(p.xzx * scale), cos(p.yzz * scale))) * 0.8 / scale;
+        scale *= 2.0;
+    }
+    return field;
+}
+
+void main() {
+    vec2 uv = (gl_FragCoord.xy - 0.5 * uSize) / uSize.y;
+    vec3 direction = normalize(uCamera * vec3(uv * 0.96, 1.0));
+    vec3 glow = vec3(0.0);
+    float transmittance = 1.0;
+    float depth = 0.12;
+    for (int k = 0; k < 88; ++k) {
+        if (k >= uSteps || depth > 5.2 || transmittance < 0.035) break;
+        vec3 p = uEye + direction * depth;
+        float radius = max(length(p), 0.085);
+        float field = cloudField(p, radius, uSteps, k);
+        float stepLength = clamp(abs(field + float(k + 1) / 9000.0) * radius * 0.16, 0.021, 0.16);
+        float haze = exp2(-abs(field + 0.035) * 14.0);
+        float rim = exp2(-abs(field - 0.065) * 37.0);
+        float envelope = (1.0 - smoothstep(1.4, 2.55, radius)) * smoothstep(0.09, 0.28, radius);
+        float light = 0.44 + 0.56 * smoothstep(-0.85, 0.9, dot(p / radius, vec3(-0.38, 0.80, 0.46)));
+        float opacity = envelope * (haze * 0.91 + rim * 0.48) * stepLength;
+        vec3 body = mix(vec3(0.17, 0.20, 0.38), vec3(0.58, 0.34, 0.26), light);
+        vec3 gold = vec3(1.0, 0.66, 0.25) * (0.71 + light * 1.05);
+        glow += transmittance * envelope * (body * haze + gold * rim * 0.76) * stepLength;
+        transmittance *= 1.0 - opacity;
+        depth += stepLength;
+    }
+    vec3 background = mix(vec3(0.010, 0.012, 0.028), vec3(0.051, 0.029, 0.047),
+                          exp2(-dot(uv, uv) * 3.0));
+    vec3 linear = glow * 2.8 + background * transmittance;
+    color = vec4(pow(1.0 - exp(-linear), vec3(0.68)), 1.0);
+}
+</script>
+<script>
+const canvas = document.querySelector('canvas');
+const message = document.querySelector('#message');
+const stats = document.querySelector('#stats');
+const play = document.querySelector('#play');
+const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, depth:false, stencil:false});
+let program, vao, uniforms;
+let yaw, pitch, distance;
+let time = 0, frameId = 0, previous = 0, sampleTime = 0, samples = 0;
+let tier = 1, slow = 0, fast = 0, pointer = null, lastX, lastY;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tiers = [{pixels:230000, steps:52}, {pixels:440000, steps:68}, {pixels:720000, steps:88}];
+
+function resetCamera() {
+    yaw = 0.34;
+    pitch = 0.26;
+    distance = 2.75;
+    requestFrame();
+}
+
+function shader(type, source) {
+    const compiled = gl.createShader(type);
+    gl.shaderSource(compiled, source);
+    gl.compileShader(compiled);
+    if (!gl.getShaderParameter(compiled, gl.COMPILE_STATUS)) {
+        const error = gl.getShaderInfoLog(compiled);
+        gl.deleteShader(compiled);
+        throw Error(error);
+    }
+    return compiled;
+}
+
+function init() {
+    program = undefined;
+    if (!gl) {
+        message.textContent = '金边旋流需要 WebGL 2。可切回原云墙。';
+        message.hidden = false;
+        stats.textContent = 'WebGL 2 不可用';
+        return;
+    }
+    try {
+        const vertex = shader(gl.VERTEX_SHADER, `#version 300 es
+void main() {
+    vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+    gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}`);
+        const fragment = shader(gl.FRAGMENT_SHADER, document.querySelector('#frag').textContent);
+        const linked = gl.createProgram();
+        gl.attachShader(linked, vertex);
+        gl.attachShader(linked, fragment);
+        gl.linkProgram(linked);
+        gl.deleteShader(vertex);
+        gl.deleteShader(fragment);
+        if (!gl.getProgramParameter(linked, gl.LINK_STATUS)) {
+            const error = gl.getProgramInfoLog(linked);
+            gl.deleteProgram(linked);
+            throw Error(error);
+        }
+        program = linked;
+        vao = gl.createVertexArray();
+        uniforms = Object.fromEntries(['uSize','uEye','uCamera','uTime','uSteps'].map(
+            name => [name, gl.getUniformLocation(program, name)]
+        ));
+        message.hidden = true;
+        requestFrame();
+    } catch (error) {
+        console.error(error);
+        message.textContent = '金边旋流启动失败。可切回原云墙。';
+        message.hidden = false;
+        stats.textContent = '渲染不可用';
+    }
+}
+
+function requestFrame() {
+    if (program && !frameId && !document.hidden) frameId = requestAnimationFrame(draw);
+}
+
+function draw(now) {
+    frameId = 0;
+    const quality = tiers[tier];
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    const scale = Math.min(devicePixelRatio || 1, Math.sqrt(quality.pixels / (width * height)));
+    const w = Math.max(1, Math.floor(width * scale));
+    const h = Math.max(1, Math.floor(height * scale));
+    if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+    }
+    const sy = Math.sin(yaw), cy = Math.cos(yaw);
+    const sp = Math.sin(pitch), cp = Math.cos(pitch);
+    const x = sy * cp, y = sp, z = -cy * cp;
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(program);
+    gl.bindVertexArray(vao);
+    gl.uniform2f(uniforms.uSize, w, h);
+    gl.uniform3f(uniforms.uEye, x * distance, y * distance, z * distance);
+    gl.uniformMatrix3fv(uniforms.uCamera, false, [cy,0,sy, -sy*sp,cp,cy*sp, -x,-y,-z]);
+    gl.uniform1f(uniforms.uTime, time);
+    gl.uniform1i(uniforms.uSteps, quality.steps);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!playing) {
+        stats.textContent = w + ' × ' + h;
+        return;
+    }
+    if (previous) time += Math.min(0.05, (now - previous) / 1000);
+    previous = now;
+    if (!sampleTime) sampleTime = now;
+    samples++;
+    if (now - sampleTime >= 1000) {
+        const fps = samples * 1000 / (now - sampleTime);
+        stats.textContent = w + ' × ' + h + ' · ' + Math.round(fps) + ' FPS';
+        slow = fps < 48 ? slow + 1 : 0;
+        fast = fps >= 58 ? fast + 1 : 0;
+        if (slow >= 2 && tier > 0) { tier--; slow = fast = 0; }
+        if (fast >= 5 && tier < 2) { tier++; slow = fast = 0; }
+        sampleTime = now;
+        samples = 0;
+    }
+    requestFrame();
+}
+
+function orbit(dx, dy) {
+    yaw += dx;
+    pitch = Math.max(-1.49, Math.min(1.49, pitch + dy));
+    requestFrame();
+}
+function zoom(factor) {
+    distance = Math.max(1.35, Math.min(4.8, distance * factor));
+    requestFrame();
+}
+function resetTiming() {
+    previous = sampleTime = samples = slow = fast = 0;
+}
+play.textContent = playing ? '暂停' : '播放';
+play.onclick = () => {
+    playing = !playing;
+    play.textContent = playing ? '暂停' : '播放';
+    resetTiming();
+    requestFrame();
+};
+document.querySelector('#reset').onclick = resetCamera;
+canvas.addEventListener('pointerdown', event => {
+    if (pointer !== null || event.button !== 0) return;
+    pointer = event.pointerId;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(pointer);
+});
+canvas.addEventListener('pointermove', event => {
+    if (event.pointerId !== pointer) return;
+    orbit((lastX - event.clientX) * 0.005, (event.clientY - lastY) * 0.005);
+    lastX = event.clientX;
+    lastY = event.clientY;
+});
+canvas.addEventListener('lostpointercapture', () => { pointer = null; });
+canvas.addEventListener('wheel', event => {
+    event.preventDefault();
+    zoom(Math.exp(Math.sign(event.deltaY) * 0.10));
+}, {passive:false});
+canvas.addEventListener('keydown', event => {
+    switch (event.key) {
+        case 'ArrowLeft': orbit(0.13, 0); break;
+        case 'ArrowRight': orbit(-0.13, 0); break;
+        case 'ArrowUp': orbit(0, 0.13); break;
+        case 'ArrowDown': orbit(0, -0.13); break;
+        case '+': case '=': zoom(0.9); break;
+        case '-': zoom(1.1); break;
+        default: return;
+    }
+    event.preventDefault();
+});
+new ResizeObserver(requestFrame).observe(canvas);
+document.addEventListener('visibilitychange', () => {
+    resetTiming();
+    if (document.hidden) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+    } else {
+        requestFrame();
+    }
+});
+canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    cancelAnimationFrame(frameId);
+    frameId = 0;
+    program = undefined;
+    message.textContent = '图形上下文已断开，正在等待恢复。';
+    message.hidden = false;
+});
+canvas.addEventListener('webglcontextrestored', init);
+resetCamera();
+init();
+</script>
+</html>
+
