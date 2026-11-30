@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Material Mother R06</title>
+  <link rel="icon" type="image/svg+xml" href="../house-material-mother-r03/KAOPULOGO-vector.svg">
+  <style>
+    :root{color-scheme:dark;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;background:#14191b;color:#eff1ed;--muted:#b6c1c0;--edge:#344245;--panel:#1d2629;--gap:12px}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0}
+    header{border-bottom:1px solid var(--edge);background:#1a2123}
+    .mast,main{max-width:1512px;padding:clamp(12px,2.5vw,26px);margin:auto}
+    .mast{display:flex;align-items:center;gap:11px;padding-block:16px}
+    .mast img{display:block;object-fit:contain}
+    .mast h1{font-size:clamp(1.35rem,2.8vw,1.9rem);margin:0;letter-spacing:.015em}
+    .version{color:var(--muted);font-size:.83rem;margin-left:auto}
+    a{color:#c3e4d9}
+    button{font:inherit;color:inherit;cursor:pointer}
+    :focus-visible{outline:2px solid #b6ded1;outline-offset:2px}
+    .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--gap)}
+    .card{display:block;width:100%;min-width:0;text-align:left;padding:0;border:1px solid var(--edge);border-radius:8px;background:var(--panel);overflow:hidden}
+    .card:hover{border-color:#92b8af;background:#293438}
+    .card img{display:block;width:100%;height:auto;aspect-ratio:552/423;object-fit:contain;background:#343a3c}
+    .card-name{display:block;font-size:.96rem;padding:9px 11px}
+    .summary{margin-top:18px;color:var(--muted);font-size:.91rem}
+    .nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:12px}
+    .nav h2{margin:0;font-size:1.15rem}
+    .button{padding:6px 10px;border-radius:5px;border:1px solid var(--edge);background:var(--panel);font-size:.88rem}
+    .button:hover,.button[aria-pressed=true]{border-color:#83aba0;background:#293b37}
+    .button:disabled{cursor:default;opacity:.55}
+    .pair-labels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-bottom:6px}
+    .pair-labels span{font-size:.9rem;font-weight:650}
+    .pair{position:relative;min-height:160px}
+    iframe{display:block;border:0;background:#1d272d;width:100%}
+    #working{height:380px;background:transparent}
+    #reference{position:absolute;z-index:1;inset:0 auto auto 0;width:calc((100% - var(--gap))/2);aspect-ratio:16/9;border-radius:9px;pointer-events:none}
+    .below{margin-top:14px}
+    .tools{display:flex;flex-wrap:wrap;gap:7px}
+    #state{color:#dae7df;margin:8px 0;font-size:.86rem}
+    .report{border-top:1px solid var(--edge);margin-top:14px;padding-top:12px;max-width:87ch}
+    .report h3{font-size:1rem;margin:0 0 4px}
+    .report p{margin:5px 0;color:var(--muted);font-size:.93rem}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card-name{font-size:.86rem;padding:7px}.pair-labels span{font-size:.78rem}.nav h2{font-size:.99rem}}
+    body.inspect .mast{max-width:none;padding:6px 10px;gap:7px}
+    body.inspect .mast img{width:30px;height:24px}
+    body.inspect .mast h1{font-size:1rem}
+    body.inspect main{max-width:none;padding:4px 4px 9px}
+    body.inspect .nav{margin:0 2px;padding:3px 0 5px;gap:6px}
+    body.inspect .nav h2{font-size:.96rem}
+    .pair-labels{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0 2px 3px}
+    .pair-labels span{font-size:.74rem}
+    .pair-labels .upper::before{content:"左 · "}
+    .pair-labels .lower::before{content:"右 · "}
+    .pair{--scene-height:72dvh;min-height:var(--scene-height);width:100%}
+    #reference{z-index:1;width:calc((100% - 4px)/2);aspect-ratio:auto;height:var(--scene-height);border-radius:3px}
+    #working{height:var(--scene-height)}
+    .below{margin:5px 2px 0}
+    .tools{gap:4px;align-items:center}
+    .button{padding:3px 7px;font-size:.76rem;line-height:1.45;min-height:24px}
+    #state,.lab-status{font-size:.72rem;line-height:1.4;color:#b6c9c3;margin:0 3px}
+    .report{margin-top:5px;padding-top:4px;font-size:.79rem}
+    .report p{font-size:.79rem}
+    .lab-home{margin-top:14px;border-top:1px solid var(--edge);padding-top:10px}
+    .lab-home h2{font-size:1rem}
+    .lab-home .tools{margin-top:6px}
+    .lab-pair{height:72dvh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+    .lab-pane{position:relative;min-width:0;min-height:0;background:#21282a}
+    .lab-pane iframe{width:100%;height:100%}
+    .lab-fallback{position:absolute;inset:auto 6px 4px auto;font-size:.7rem;background:#131b1ccc;border-radius:3px;padding:1px 5px}
+    .lab-control{display:inline-flex;align-items:center;gap:3px;font-size:.73rem}
+    .lab-control input{width:76px;min-width:0}
+    .lab-control output{min-width:28px;font-variant-numeric:tabular-nums}
+    @media(max-width:700px){
+      .lab-pair{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+      #reference{width:100%;height:calc((var(--scene-height) - 4px)/2)}
+      .pair-labels .upper::before{content:"上 · "}
+      .pair-labels .lower::before{content:"下 · "}
+    }
+  </style>
+</head>
+<body>
+  <header><div class="mast">
+    <img src="../house-material-mother-r03/KAOPULOGO-vector.svg" width="40" height="32" alt="靠谱">
+    <h1 lang="en">Material Mother</h1><span class="version">R06</span>
+  </div></header>
+  <main>
+    <section id="gallery" aria-label="十个石头与着色案例">
+      <div class="grid" id="caseGrid"></div>
+      <p class="summary">01–04 是四种石头形体，05–10 是同一 IQ 石形上的六个着色练习。点开任意一例做对照。</p>
+      <section class="lab-home" aria-label="实验室">
+        <h2>实验室</h2>
+        <div class="tools">
+          <button class="button" type="button" data-lab="moss">覆苔岩 · MOSS</button>
+          <button class="button" type="button" data-lab="chain">张力铁链 · TENSION</button>
+        </div>
+      </section>
+    </section>
+    <section id="comparison" hidden aria-label="老师与当前候选对照">
+      <div class="nav">
+        <button class="button" type="button" id="back">← 返回总览</button>
+        <h2 id="caseTitle"></h2>
+      </div>
+      <div class="pair-labels"><span class="upper" id="referenceLabel"></span><span class="lower">原有高精度版</span></div>
+      <div class="pair" id="pair"></div>
+      <div class="below">
+        <div class="tools">
+          <button class="button" type="button" id="reset" disabled>镜头复位</button>
+          <button class="button" type="button" id="zoomIn" disabled>放大</button>
+          <button class="button" type="button" id="zoomOut" disabled>缩小</button>
+          <button class="button" type="button" id="detail" aria-pressed="true" disabled>D1 · 960</button>
+          <button class="button" type="button" id="fit" aria-pressed="false" disabled>原构图</button>
+          <button class="button" type="button" id="rotate" aria-pressed="false" disabled>播放旋转</button>
+          <button class="button" type="button" id="parameters" aria-pressed="false" disabled>材质参数</button>
+          <button class="button" type="button" id="originalIQ" aria-pressed="false" hidden disabled>切到 IQ 老师原画</button>
+          <span id="state" role="status"></span>
+        </div>
+        <details class="report">
+          <summary>对照说明与来源</summary>
+          <p id="progress"></p>
+          <p id="conditions"></p>
+          <p id="scope"></p>
+          <p><a id="sourceLink" href="../" target="_blank" rel="noopener">原工作台与来源</a></p>
+        </details>
+      </div>
+    </section>
+    <section id="labView" hidden aria-label="实验室材质对照">
+      <div class="nav"><button class="button" type="button" id="labBack">← 返回总览</button><h2 id="labTitle"></h2></div>
+      <div class="pair-labels"><span class="upper">老师原作</span><span class="lower">自有材质学习版</span></div>
+      <div class="lab-pair" id="labPair"></div>
+      <div class="below">
+        <div class="tools" id="labDock"></div>
+        <p role="status" class="lab-status" id="labStatus"></p>
+        <details class="report"><summary>学习内容与来源</summary><p id="labNote"></p><p><a id="labSource" target="_blank" rel="noopener">作者与固定源码</a></p></details>
+      </div>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const cases = [
+      ['wet','01 湿石','看湿膜高光、暗部与裂隙边界。右侧沿用老师的石形，并加了可调的湿润和表层响应。'],
+      ['iq','02 IQ 岩石','看切面转折、颗粒的尺度和云母高光。右侧保留 IQ 求交骨架，加入材质层控制。'],
+      ['volcanic','03 火山岩','看大孔的轮廓与侧壁、细孔和高光是否有层次。右侧保留原孔腔生成规则，表层响应另外控制。'],
+      ['analytic','04 解析石头','看等值面的断续体块、盒体裁切和解析法线。老师画面也有平裁面，比较时注意分开观察裁切和过亮高光。'],
+      ['05','05 云状石灰','看跨尺度云状色阶是否仍保留底层颗粒。练习主要改变底色和高光响应。'],
+      ['06','06 脏污混合','看大块覆盖和细碎污斑是否各有尺度。遮罩参与着色，缺少真实沉积过程的证据。'],
+      ['07','07 晶格矿物','看细胞内色差、晶界高亮和颗粒尺度。晶格形态来自最近与次近距离。'],
+      ['08','08 层理岩','看有方向的层带是否连续、局部扭曲是否自然。练习图样沿用同一石形。'],
+      ['09','09 磨损高光练习','看方向划痕、断续遮罩和高光宽度。材质响应仍是石形上的练习。'],
+      ['10','10 方向风化','看由局部高度到风化色阶的过渡和噪声尺度。现有方向在物体局部空间。']
+    ].map(([id,title,progress],index)=>({id,title,progress,study:index>=4}));
+    const $ = id => document.getElementById(id);
+    const api = frame => frame?.contentWindow.KAOPU_STUDIO || frame?.contentWindow.KAOPU_STUDIES;
+    const controls = ['reset','zoomIn','zoomOut','detail','originalIQ','fit','rotate','parameters'];
+    const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
+    let active = null;
+    let reference = null;
+    let working = null;
+    let resize = null;
+    let sync = null;
+    let mode = 'teacher';
+    let fullDetail = true;
+    let originalFraming = false;
+    let panelsOpen = false;
+    let changes = null;
+    let labActive = null;
+    let labTimer = null;
+    const minAspect = {wet:.93,iq:1.23,volcanic:1.22,analytic:1.51};
+    const teacherBacking = {wet:'#e9e9e9',iq:'#151618',volcanic:'#191815',analytic:'#000'};
+
+    for (const item of cases) {
+      const button = document.createElement('button');
+      button.className = 'card';
+      button.type = 'button';
+      button.dataset.case = item.id;
+      const image = new Image(552,423);
+      image.src = '../thumbnails/' + item.id + '.png';
+      image.alt = '';
+      image.decoding = 'async';
+      const name = document.createElement('span');
+      name.className = 'card-name';
+      name.textContent = item.title;
+      button.append(image,name);
+      button.onclick = () => open(item.id,true);
+      $('caseGrid').append(button);
+    }
+
+    function sourceFor(id,study) {
+      const source = new URL(study ? '../study-r01/index.html' : '../anchors-r16.html',location.href);
+      source.searchParams.set('case',id);
+      return source;
+    }
+
+    function status(text) { $('state').textContent = text; }
+
+    function sizeRockFrames() {
+      if (!active) return;
+      const host=$('pair');
+      const windowHeight=window.visualViewport?.height||innerHeight;
+      const stage=Math.round(windowHeight*.72);
+      const stacked=innerWidth<=700;
+      const slotWidth=stacked?host.clientWidth:(host.clientWidth-4)/2;
+      const slotHeight=stacked?(stage-4)/2:stage;
+      if (slotWidth<=0) return;
+      const keep=originalFraming?16/9:(minAspect[active.id]??1.23);
+      const filmWidth=Math.round(Math.min(slotHeight*16/9,slotWidth/keep*16/9));
+      host.style.setProperty('--scene-height',stage+'px');
+      for (const [frame,isRight] of [[reference,false],[working,true]]) {
+        if (!frame?.dataset.layout) continue;
+        const doc=frame.contentDocument;
+        const root=doc.documentElement;
+        root.style.setProperty('--slot-w',slotWidth+'px');
+        root.style.setProperty('--slot-h',slotHeight+'px');
+        root.style.setProperty('--slot-top',isRight&&stacked?slotHeight+4+'px':'0px');
+        root.style.setProperty('--film-w',filmWidth+'px');
+        root.style.setProperty('--dock-h',Math.round(Math.min(140,windowHeight*.12))+'px');
+        const backdrop=isRight||mode==='baseline'?'#494d50':(teacherBacking[active.study?'iq':active.id]||'#202426');
+        root.style.setProperty('--slot-bg',backdrop);
+        frame.style.background=backdrop;
+      }
+    }
+
+    function limitReferenceWrites(win) {
+      const setItem = win.Storage.prototype.setItem;
+      Object.defineProperty(win.Storage.prototype,'setItem',{configurable:true,writable:true,value(key,value) {
+        if (key !== 'KAOPU_MATERIAL_R16' && key !== 'KAOPU_MATERIAL_STUDIES_R01') {
+          return setItem.call(this,key,value);
+        }
+      }});
+    }
+
+    function viewLayout(frame,isRight) {
+      const doc = frame.contentDocument;
+      const style = doc.createElement('style');
+      style.textContent = `
+        html,body{margin:0!important;padding:0!important;overflow:hidden!important}
+        body>main{padding:0!important;margin:0!important;max-width:none!important;display:flow-root}
+        header,body>main>nav,.sceneBar,.sceneFoot,#renderInfo,#comparisonBadge{display:none!important}
+        #sceneSection{width:var(--slot-w,100%)!important;height:var(--slot-h,320px)!important;
+          margin:var(--slot-top,0px) 0 0!important;position:relative;overflow:hidden;border-radius:3px;background:var(--slot-bg,#42484a)}
+        #viewport{position:absolute!important;inset:50% auto auto 50%!important;
+          transform:translate(-50%,-50%);width:var(--film-w,100%)!important;aspect-ratio:16/9;
+          height:auto!important;min-height:0!important;border:0!important;border-radius:0!important;box-sizing:border-box}
+        ${isRight ? `#sceneSection{margin-left:auto!important}
+          #controlRoom{margin:5px 0 0!important;max-height:var(--dock-h,100px);overflow:auto}
+          body:not(.expanded-controls) #controlRoom{display:none!important}
+          #teacherCompare,#sources{display:none!important}`
+          : '#controlRoom,#sources,#referenceNote{display:none!important}'}
+      `;
+      doc.head.append(style);
+      frame.dataset.layout='1';
+      sizeRockFrames();
+      if (isRight) {
+        const fit = () => {
+          if (frame !== working) return;
+          const height = Math.ceil(doc.querySelector('main').getBoundingClientRect().height) + 2;
+          if (height > 4 && frame.clientHeight !== height) frame.style.height = height + 'px';
+        };
+        resize = new ResizeObserver(fit);
+        resize.observe(doc.querySelector('main'));
+        fit();
+      }
+    }
+
+    async function waitFor(frame) {
+      for (let attempt=0;attempt<180;attempt++) {
+        if (frame !== reference && frame !== working) return null;
+        if (api(frame)?.ready) return api(frame);
+        const error = frame.contentDocument?.getElementById('error');
+        if (error && !error.hidden && error.textContent.trim()) throw Error(error.textContent.trim());
+        await delay(150);
+      }
+      throw Error('实时画面尚未载入。');
+    }
+
+    function frameFor(role,id,study) {
+      const frame = document.createElement('iframe');
+      frame.id = role;
+      frame.title = role === 'working' ? '右。当前候选实时画面和控制' : '左。老师或同石形基线';
+      frame.setAttribute('allow','fullscreen');
+      frame.src = sourceFor(id,study);
+      return frame;
+    }
+
+    async function prepare(frame,isRight,id) {
+      await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));
+      if (frame !== reference && frame !== working) return null;
+      viewLayout(frame,isRight);
+      if (!isRight) limitReferenceWrites(frame.contentWindow);
+      const runtime = await waitFor(frame);
+      if (!runtime) return null;
+      if (runtime.getState().active !== id) throw Error('实时画面与所选案例不一致。');
+      runtime.stop();
+      runtime.draw();
+      if (!isRight && mode === 'teacher') {
+        frame.contentDocument.getElementById('teacherCompare').click();
+        runtime.draw();
+        if (!runtime.getState().teacher) throw Error('老师着色器未启用。');
+      }
+      frame.dataset.ready = id;
+      return runtime;
+    }
+
+    function setQuality() {
+      if (!working?.dataset.ready || !reference?.dataset.ready) return;
+      const width = fullDetail ? 960 : 640;
+      api(working).setQuality({width,samples:2});
+      api(reference).setQuality({width,samples:2});
+      changes = null;
+    }
+
+    function syncStudy() {
+      if (!active?.study || mode !== 'baseline' || !reference?.dataset.ready || !working?.dataset.ready) return;
+      const right = api(working).getState();
+      if (changes?.frames === right.frames) return;
+      const left = api(reference);
+      const current = {
+        frames:right.frames, camera:JSON.stringify(right.cameras[active.id]),
+        values:JSON.stringify(right.states[active.id]), rig:JSON.stringify(right.rig),
+        quality:JSON.stringify(right.quality)
+      };
+      if (current.camera !== changes?.camera) left.setCamera(right.cameras[active.id]);
+      if (current.rig !== changes?.rig) left.setRig(right.rig);
+      if (current.quality !== changes?.quality) left.setQuality(right.quality);
+      if (current.values !== changes?.values) left.setValues({...right.states[active.id],lessonAmount:0});
+      changes = current;
+    }
+
+    function setLabels() {
+      const baseline = mode === 'baseline';
+      $('referenceLabel').textContent = baseline ? 'IQ 石形基线' : active.study ? 'IQ 老师原画' : '老师原画';
+      $('originalIQ').textContent = baseline ? '切到 IQ 老师原画' : '回到同条件 IQ 基线';
+      $('originalIQ').setAttribute('aria-pressed',String(active.study && !baseline));
+      $('conditions').textContent = baseline ?
+        '左右共享镜头、灯光、观察通道和采样。左边把练习混合量固定为 0，右边显示当前练习的实际贡献。' :
+        active.study ? '左边回放 IQ 老师的原始观察条件。切回 IQ 石形基线，可锁定相同镜头和灯光比较练习的影响。' :
+        '初始镜头按老师的默认透视对齐。左边保留老师原光照和显示变换；右边可旋转、缩放和调材质。';
+      $('scope').textContent = active.study ?
+        '这项是自有着色练习，沿用 IQ 石形。左边的基线用于隔离着色变化。' :
+        '当前候选仍沿用老师的形体求值规则。这一页用于观察已经学到的部分，独立重建和细节一致性仍待验证。';
+    }
+
+    function transitionReady() {
+      for (const control of controls) $(control).disabled = false;
+      status(mode === 'baseline' ? '实时对照 · 镜头与灯光联动' : '实时对照 · 老师原光照');
+    }
+
+    async function changeReference() {
+      const item = active;
+      if (!item?.study) return;
+      mode = mode === 'baseline' ? 'teacher' : 'baseline';
+      setLabels();
+      $('originalIQ').disabled = true;
+      status('正在切换左侧…');
+      const id = mode === 'teacher' ? 'iq' : item.id;
+      const frame = frameFor('reference',id,mode === 'baseline');
+      const prior = reference;
+      reference = frame;
+      const ready = prepare(frame,false,id);
+      prior.replaceWith(frame);
+      try {
+        if (!await ready || active !== item || reference !== frame) return;
+        sizeRockFrames();
+        if (mode === 'baseline') { changes=null; syncStudy(); }
+        else api(frame).setQuality({width:fullDetail ? 960 : 640,samples:2});
+        transitionReady();
+      } catch (error) {
+        if (reference === frame) { $('originalIQ').disabled=false; status(error.message); }
+      }
+    }
+
+    function clear() {
+      clearInterval(sync);
+      resize?.disconnect();
+      changes=null;
+      reference=null;
+      working=null;
+      $('pair').replaceChildren();
+    }
+
+    async function open(id,push) {
+      const item = cases.find(candidate=>candidate.id===id) || null;
+      const wasLab=Boolean(labActive);
+      closeLab();
+      if (item === active && !wasLab) return;
+      clear();
+      active = item;
+      if (push) {
+        const route = new URL(location.href);
+        route.searchParams.delete('lab');
+        if (item) route.searchParams.set('case',item.id);
+        else route.searchParams.delete('case');
+        history.pushState(null,'',route);
+      }
+      $('gallery').hidden = Boolean(item);
+      $('comparison').hidden = !item;
+      document.body.classList.toggle('inspect',Boolean(item));
+      window.scrollTo(0,0);
+      if (!item) return;
+      panelsOpen=false;
+      $('parameters').setAttribute('aria-pressed','false');
+      $('parameters').textContent='材质参数';
+      $('rotate').setAttribute('aria-pressed','false');
+      $('rotate').textContent='播放旋转';
+      mode=item.study?'baseline':'teacher';
+      $('originalIQ').hidden=!item.study;
+      for (const control of controls) $(control).disabled=true;
+      $('caseTitle').textContent=item.title;
+      $('progress').textContent=item.progress;
+      $('sourceLink').href=sourceFor(item.study?'iq':item.id,false);
+      setLabels();
+      status('正在载入并排实时画面…');
+      const left = frameFor('reference',item.id,item.study);
+      const right = frameFor('working',item.id,item.study);
+      reference=left;
+      working=right;
+      const ready = Promise.all([prepare(left,false,item.id),prepare(right,true,item.id)]);
+      $('pair').append(right,left);
+      try {
+        const [a,b]=await ready;
+        if (!a || !b || active !== item || working !== right) return;
+        right.contentDocument.getElementById('cameraReset').click();
+        b.draw();
+        setQuality();
+        if (item.study) { syncStudy();sync=setInterval(syncStudy,100); }
+        transitionReady();
+      } catch (error) {
+        if (active === item && working === right) status(error.message);
+      }
+    }
+
+    $('back').onclick=()=>open(null,true);
+    $('reset').onclick=()=>{
+      working.contentDocument.getElementById('cameraReset').click();
+      api(working).draw();
+      syncStudy();
+    };
+    for (const zoom of ['zoomIn','zoomOut']) $(zoom).onclick=()=>{
+      working.contentDocument.getElementById(zoom).click();
+      api(working).draw();
+      syncStudy();
+    };
+    $('detail').onclick=()=>{
+      fullDetail=!fullDetail;
+      $('detail').setAttribute('aria-pressed',String(fullDetail));
+      $('detail').textContent=fullDetail?'D1 · 960':'D0 · 640';
+      setQuality();
+      syncStudy();
+    };
+    $('fit').onclick=()=>{
+      originalFraming=!originalFraming;
+      $('fit').setAttribute('aria-pressed',String(originalFraming));
+      $('fit').textContent=originalFraming?'放大画面':'原构图';
+      sizeRockFrames();
+      api(working)?.draw();
+      api(reference)?.draw();
+    };
+    $('rotate').onclick=()=>{
+      working.contentDocument.getElementById('rotate').click();
+      const playing=api(working).getState().running;
+      $('rotate').setAttribute('aria-pressed',String(playing));
+      $('rotate').textContent=playing?'暂停旋转':'播放旋转';
+    };
+    $('parameters').onclick=()=>{
+      panelsOpen=!panelsOpen;
+      working.contentDocument.body.classList.toggle('expanded-controls',panelsOpen);
+      $('parameters').setAttribute('aria-pressed',String(panelsOpen));
+      $('parameters').textContent=panelsOpen?'收起参数':'材质参数';
+    };
+    $('originalIQ').onclick=changeReference;
+    window.addEventListener('resize',sizeRockFrames);
+    window.visualViewport?.addEventListener('resize',sizeRockFrames);
+    const labs={
+      moss:{
+        title:'覆苔岩 · MOSS',day:'05',
+        left:'../house-material-mother-r05/moss/index.html',
+        right:'./moss-student/index.html?embedded=1',
+        parameters:[
+          ['mossWetness','苔层湿润',0,1,.01],['stoneWetness','岩面湿润',0,1,.01],
+          ['pigmentGain','苔色强度',.55,1.45,.01],['roughnessGain','苔层粗糙',.45,1.45,.01],['coatGain','水膜高光',0,2,.01]
+        ],
+        note:'沿用老师的岩形、苔簇分布和光照。学生侧把苔层湿润、岩面湿润、苔色、粗糙度和水膜高光分开调，便于看清每个变量的作用。'
+      },
+      chain:{
+        title:'张力铁链 · TENSION',day:'14',
+        left:'https://mrdoob.github.io/codevember-2026/14/',
+        right:'./chain-student/index.html?embedded=1',
+        parameters:[
+          ['rust','锈蚀',0,1,.01],['relief','表面起伏',0,2,.01],['steelRoughness','钢面粗糙',.14,.76,.01],
+          ['rustTone','锈色强度',0,1,.01],['mountAge','锚件旧化',-.25,.5,.01]
+        ],
+        note:'学生侧保留程序化链节、锈蚀与断裂运动，并单独调节钢面和锚件材质。学生岩石用自己的形体函数生成；老师侧直接显示作者的原作。'
+      }
+    };
+
+    function closeLab() {
+      if (!labActive) return;
+      clearTimeout(labTimer);
+      labActive=null;
+      $('labView').hidden=true;
+      $('labPair').replaceChildren();
+      $('labDock').replaceChildren();
+    }
+
+    function laboratoryFrame(source,caption,original) {
+      const pane=document.createElement('div');
+      pane.className='lab-pane';
+      const iframe=document.createElement('iframe');
+      iframe.src=source;
+      iframe.title=caption;
+      iframe.allow='autoplay; fullscreen';
+      pane.append(iframe);
+      if (original) {
+        const link=document.createElement('a');
+        link.className='lab-fallback';
+        link.href=original;
+        link.target='_blank';
+        link.rel='noopener';
+        link.textContent='单独打开老师原作';
+        pane.append(link);
+      }
+      return {pane,iframe};
+    }
+
+    function bindLab(key,data,right,left,deadline) {
+      if (labActive!==key) return;
+      const target=right.contentWindow;
+      const student=key==='moss'?target.mossStudent:target.kaopuTension;
+      if (!student) {
+        if (Date.now()>=deadline) {
+          $('labStatus').textContent='学生视窗仍未就绪。可查看右侧的 WebGPU 启动状态。';
+          return;
+        }
+        labTimer=setTimeout(()=>bindLab(key,data,right,left,deadline),250);
+        return;
+      }
+      const get=()=>key==='moss'?student.getMaterial():student.materialState();
+      const refresh=()=>{if(key==='moss') target.moss?.render();};
+      const slots=[];
+      for (const [name,label,min,max,step] of data.parameters) {
+        const starting=get()[name];
+        if (!Number.isFinite(starting)) continue;
+        const field=document.createElement('label');
+        field.className='lab-control';
+        const input=document.createElement('input');
+        input.type='range';
+        input.min=min;input.max=max;input.step=step;input.value=starting;
+        input.dataset.material=name;
+        input.setAttribute('aria-label',label);
+        const output=document.createElement('output');
+        output.textContent=Number(starting).toFixed(2);
+        input.oninput=()=>{
+          student.setMaterial({[name]:Number(input.value)});
+          output.textContent=Number(get()[name]).toFixed(2);
+          refresh();
+        };
+        field.append(label,input,output);
+        $('labDock').append(field);
+        slots.push({input,output,name});
+      }
+      const reset=document.createElement('button');
+      reset.className='button';reset.type='button';reset.id='labMaterialReset';reset.textContent='恢复材质';
+      reset.onclick=()=>{
+        student.resetMaterial();
+        const values=get();
+        for (const {input,output,name} of slots) {
+          input.value=values[name];
+          output.textContent=Number(values[name]).toFixed(2);
+        }
+        refresh();
+      };
+      $('labDock').append(reset);
+      if (key==='moss') {
+        const align=document.createElement('button');
+        align.className='button';align.type='button';align.id='labAlign';align.textContent='同镜头静看';
+        align.onclick=()=>{
+          if (!left.contentWindow.moss || !target.moss) return;
+          for (const win of [left.contentWindow,target]) {
+            win.moss.pause(true);
+            win.moss.resetView();
+            win.moss.render();
+          }
+        };
+        $('labDock').append(align);
+      }
+      $('labStatus').textContent='调节条只作用于右侧学生材质。';
+      right.dataset.ready=key;
+    }
+
+    function openLab(key,push) {
+      const data=labs[key];
+      if (!data||labActive===key) return;
+      closeLab();
+      clear();
+      active=null;
+      labActive=key;
+      if (push) {
+        const route=new URL(location.href);
+        route.searchParams.delete('case');
+        route.searchParams.set('lab',key);
+        history.pushState(null,'',route);
+      }
+      document.body.classList.add('inspect');
+      $('gallery').hidden=true;
+      $('comparison').hidden=true;
+      $('labView').hidden=false;
+      $('labTitle').textContent=data.title;
+      $('labNote').textContent=data.note;
+      $('labSource').href='https://github.com/mrdoob/codevember-2026/tree/1734037193f4383c0478cf0f5d84955de599e9b1/'+data.day;
+      $('labStatus').textContent='正在载入学生材质…';
+      const original='https://mrdoob.github.io/codevember-2026/'+data.day+'/';
+      const left=laboratoryFrame(data.left,'左 · 老师原作',original);
+      const right=laboratoryFrame(data.right,'右 · 学生材质');
+      right.iframe.id='labStudent';
+      left.iframe.id='labTeacher';
+      $('labPair').replaceChildren(left.pane,right.pane);
+      window.scrollTo(0,0);
+      bindLab(key,data,right.iframe,left.iframe,Date.now()+60000);
+    }
+
+    $('labBack').onclick=()=>open(null,true);
+    for (const button of document.querySelectorAll('[data-lab]')) {
+      button.onclick=()=>openLab(button.dataset.lab,true);
+    }
+    const fromAddress=()=>{
+      const params=new URLSearchParams(location.search);
+      const key=params.get('lab');
+      if (Object.hasOwn(labs,key)) openLab(key,false);
+      else open(params.get('case'),false);
+    };
+    window.addEventListener('popstate',fromAddress);
+    fromAddress();
+  </script>
+</body>
+</html>
