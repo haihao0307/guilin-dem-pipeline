@@ -1,0 +1,152 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #081329;
+  color: #d4dedc;
+  font:
+    11px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+main {
+  min-height: 0;
+  min-width: 0;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+canvas[data-interaction="pull"] {
+  cursor: crosshair;
+}
+body.pulling canvas,
+canvas.orbiting {
+  cursor: grabbing;
+}
+canvas:focus-visible {
+  outline: 1px solid #dfc6aa;
+  outline-offset: -5px;
+}
+#controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 39px;
+  padding: 3px 16px;
+  border-top: 1px solid #344459;
+  background: #122035;
+}
+#controls a {
+  color: inherit;
+  margin-right: 96px;
+}
+select {
+  background: #122035;
+  border: 1px solid #47566c;
+  border-radius: 3px;
+  color: #d4dedc;
+  font: inherit;
+  padding: 3px;
+}
+button {
+  pointer-events: auto;
+  appearance: none;
+  background: none;
+  border: 0;
+  color: #b9c9c8;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: inherit;
+  touch-action: none;
+}
+button:hover,
+button[aria-pressed="true"] {
+  color: #dbac83;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 1px solid #dbac83;
+  outline-offset: 5px;
+}
+#status {
+  position: fixed;
+  inset: 50% 24px auto;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+body.ui-hidden #controls,
+body.ui-hidden .lil-gui,
+html[data-layout="embedded"] #controls,
+html[data-layout="embedded"] .lil-gui {
+  display: none;
+}
+.lil-gui.root {
+  top: auto;
+  right: 12px;
+  bottom: 5px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+.lil-gui.root,
+.lil-gui.root .lil-gui {
+  --background-color: #09171bf5;
+  --text-color: #aebfbe;
+  --title-background-color: transparent;
+  --title-text-color: #aebfbe;
+  --widget-color: #243438;
+  --hover-color: #35474a;
+  --focus-color: #526464;
+  --number-color: #dbac83;
+  --string-color: #dbac83;
+  --font-size: 11px;
+}
+.lil-gui.root,
+.lil-gui.root * {
+  text-transform: uppercase;
+}
+.lil-gui.root.closed,
+.lil-gui.root .lil-gui {
+  background-color: transparent;
+}
+.lil-gui.root .title {
+  text-align: center;
+}
+.lil-gui.root .title::before {
+  position: static;
+  padding-right: 2px;
+}
+@media (max-width: 650px) {
+  #controls {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .lil-gui.root {
+    right: 8px;
+  }
+  button {
+    min-height: 32px;
+  }
+}

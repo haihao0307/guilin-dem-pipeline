@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Material Mother R12</title>
+  <link rel="icon" type="image/svg+xml" href="../house-material-mother-r03/KAOPULOGO-vector.svg">
+  <style>
+    :root{color-scheme:dark;font:16px/1.45 system-ui,"Microsoft YaHei",sans-serif;color:#eff3eb;background:#14191b;--line:#42504f;--panel:#20292b;--accent:#b7dbcc;--muted:#bdccca;--dock:37px}
+    *{box-sizing:border-box}
+    body{margin:0}
+    [hidden]{display:none!important}
+    a{color:var(--accent)}
+    button,select,input{font:inherit;color:inherit}
+    button{cursor:pointer}
+    button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .action:hover,.action[aria-pressed=true]{border-color:var(--accent);background:#294038}
+    #inspect{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) var(--dock);overflow:hidden}
+    .stage{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;background:#14191b}
+    .stage[data-compare=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .viewport{min-width:0;min-height:0;background:#202627;overflow:hidden;position:relative}
+    .viewport iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100%}
+    .dock{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:4px 5px;min-width:0;overflow:auto hidden;scrollbar-width:none;white-space:nowrap}
+    .dock::-webkit-scrollbar{display:none}
+    .dock>*{flex:none}
+    .action,select{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:3px 6px;font-size:.76rem;line-height:1.4;min-height:25px}
+    #caseTitle{font-size:.77rem;margin:0 4px;font-weight:650}
+    #precision{min-width:58px}
+    #quick{display:flex;align-items:center;gap:4px}
+    #status{margin:0 0 0 5px;font-size:.72rem;color:var(--muted)}
+    #more{position:fixed;inset:auto 6px calc(var(--dock) + 5px) auto;margin:0;width:min(580px,calc(100% - 12px));max-height:calc(100dvh - var(--dock) - 16px);overflow:auto;color:inherit;background:#1d2528;border:1px solid var(--line);border-radius:7px;padding:10px;z-index:4;font-size:.77rem}
+    #more header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+    #more header h2{font-size:.9rem;margin:0}
+    #more p{color:var(--muted);margin:5px 0}
+    .more-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px 11px;margin:5px 0}
+    .more-controls label{display:inline-flex;align-items:center;gap:4px}
+    .more-controls input[type=range]{width:83px;min-width:0;accent-color:var(--accent)}
+    .more-controls output{min-width:27px;font-variant-numeric:tabular-nums}
+    @media(max-width:670px){
+      .stage[data-compare=true]{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+    }
+  </style>
+  <link rel="stylesheet" href="./home-r08.css">
+</head>
+<body data-view="home">
+  <header class="mast" id="mast">
+    <img src="../house-material-mother-r03/KAOPULOGO-vector.svg" width="38" height="31" alt="靠谱">
+    <h1 lang="en">Material Mother</h1><span class="version">R12</span>
+  </header>
+  <main>
+    <section id="home" aria-label="岩石与材质">
+      <div class="gallery" id="cards"></div>
+      <section class="second" aria-label="实验室">
+        <h2>实验室</h2>
+        <button type="button" class="action" id="tension">张力铁链 · TENSION</button>
+      </section>
+    </section>
+    <section id="inspect" hidden>
+      <div class="stage" id="stage" data-compare="false">
+        <div class="viewport" id="teacher" hidden></div>
+        <div class="viewport" id="student" aria-label="实时三维画布"></div>
+      </div>
+      <div class="dock">
+        <button type="button" class="action" id="back">← 工作台</button>
+        <h2 id="caseTitle"></h2>
+        <select id="case-picker" aria-label="岩石案例"></select>
+        <button type="button" class="action" id="retry" hidden>重试三维</button>
+        <select id="precision" aria-label="实绘精度" disabled>
+          <option value="960">D1</option>
+          <option value="2560">2K</option>
+          <option value="3840">4K</option>
+        </select>
+        <div id="quick"></div>
+        <button type="button" class="action" id="openMore" aria-controls="more" aria-expanded="false" disabled>参数</button>
+        <button type="button" class="action" id="comparison" aria-pressed="false">老师对照</button>
+        <button type="button" class="action" id="resetView" disabled>镜头复位</button>
+        <button class="action" type="button" id="zoomIn" disabled aria-label="放大">＋</button>
+        <button class="action" type="button" id="zoomOut" disabled aria-label="缩小">−</button>
+        <p id="status" role="status"></p>
+      </div>
+      <dialog id="more" aria-labelledby="parameter-title">
+        <header><h2 id="parameter-title">材质参数</h2><button type="button" class="action" id="closeMore">收起</button></header>
+        <div class="more-controls" id="fxAdvanced"></div>
+        <div class="more-controls" id="fine"></div>
+        <p id="notes"></p>
+        <a target="_blank" rel="noopener" id="source" hidden>来源</a>
+      </dialog>
+    </section>
+  </main>
+  <script type="module" src="./workbench.mjs"></script>
+</body>
+</html>
