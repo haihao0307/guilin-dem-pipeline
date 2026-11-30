@@ -1,0 +1,59 @@
+:root{color-scheme:dark;--ink:#fff;--muted:#ddd;--line:#525456;--green:#fff}
+.geo-page,.geo-page #home{background:#292b2d;color:#fff}
+.geo-page>.geo-header{justify-content:flex-end;gap:14px;background:#161718;border-color:#454749;color:#fff}
+.geo-brand,.geo-version{color:#fff}
+.geo-brand img{width:84px;height:50px;filter:grayscale(1) brightness(1.55)}
+.geo-brand{font-size:clamp(23px,2.6vw,37px);line-height:1.05}
+#home.geo-catalog{max-width:none;width:100%;margin:0;padding:14px clamp(9px,2vw,32px) 24px}
+.geo-shelf{background:#292b2d;border:0;padding:0}
+.geo-shelf h1{color:#fff;font-size:23px}
+.geo-filter input,.geo-filter button,.geo-filter button[aria-pressed=true]{color:#fff;background:#333639;border-color:#55585a}
+.geo-filter input::placeholder{color:#ddd}
+.geo-filter button[aria-pressed=true]{background:#575b5e;border-color:#aaa}
+#home .catalogTitle h2,#home .cardText h3,#home .cardText .en{color:#fff}
+#home .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px}
+#home .card{background:#343638;border-color:#4c4e50;grid-template-columns:92px minmax(0,1fr);min-height:108px;color:#fff}
+#home .card:hover,#home .card:focus-visible{background:#46494b;border-color:#aaa}
+#home .thumb{width:92px;height:92px!important;border-radius:5px}
+#home .cardText h3{font-size:21px;font-weight:600}
+#home .cardText .en{font-size:14px;color:#f3f3f3}
+.geo-unified-panel{display:flex;flex-direction:column;min-height:100svh;background:#000;color:#fff}
+.geo-unified-head,.geo-unified-foot,.geo-page #detail :is(.nav,.controls,.panelHeader){color:#fff;background:#000;border-color:#383838;justify-content:flex-end}
+.geo-unified-head{min-height:42px;flex-wrap:wrap}
+.geo-unified-head .geo-readouts{color:#fff;justify-content:flex-end}
+.geo-unified-head :is(button,select),.geo-unified-foot :is(button,select),.geo-page #detail :is(button,select){color:#fff;background:#080808;border-color:#555}
+.geo-unified-foot{min-height:47px;margin:0;border-top:1px solid #383838}
+.geo-unified-panel :is(button,select):focus-visible,.geo-page #detail :is(button,select):focus-visible{outline-color:#fff}
+.geo-unified-view{position:relative;flex:1 0 auto;height:calc(100svh - 93px);background:#080808}
+.geo-clock-control{flex:0 1 min(43vw,610px);min-width:190px}
+.geo-clock-control input,.geo-page #detail #seek{accent-color:#eee}
+.geo-readouts{font-size:12px}
+.geo-frame-rate{position:absolute;right:max(9px,env(safe-area-inset-right));bottom:9px;z-index:2;padding:3px 6px;color:#fff;background:#000c;border-radius:3px;pointer-events:none;font:12px/1.3 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.geo-page #detail{background:#000;color:#fff;display:flex;flex-direction:column}
+.geo-page #detail .nav{order:0}
+.geo-page #detail .nav h1,.geo-page #detail .nav .sceneID{color:#fff}
+.geo-page #detail .work{order:1}
+.geo-page #detail>.controls{order:2;display:flex;flex-wrap:wrap;justify-content:flex-end}
+.geo-page #detail>.controls .group,.geo-page #detail .timeControl{justify-content:flex-end}
+.geo-page #detail .timeControl{width:min(43vw,610px);color:#fff;margin:0 0 0 auto}
+.geo-page #detail :is(.timeControl label,#clock,.scaleNote,.meta,.identity,summary){color:#fff}
+.geo-page #detail .identity{background:#090909;text-align:right}
+.geo-page #detail :is(.panel,.teacherBox){background:#000;color:#fff}
+.geo-page #detail #sourceDetails{order:3}
+.geo-page #detail #liveCanvas{height:min(87svh,75vw)}
+@media(max-width:760px){
+  .geo-unified-view{height:auto;flex:0 0 auto;aspect-ratio:16/9}
+  .geo-unified-panel{min-height:0}
+  .geo-unified-head,.geo-unified-foot{padding:6px 8px}
+  .geo-unified-foot{gap:5px}
+  .geo-clock-control{flex:0 1 100%}
+  #home .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #home .card{grid-template-columns:1fr;min-height:0}
+  #home .thumb{width:100%;height:90px!important}
+  #home .cardText h3{font-size:16px}
+  #home .cardText .en{font-size:11px}
+  .geo-page #detail #liveCanvas{height:auto}
+  .geo-page #detail .timeControl{width:100%}
+}
+@media(max-width:340px){#home .cards{grid-template-columns:1fr}}
+
