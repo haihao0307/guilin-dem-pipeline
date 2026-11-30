@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Material Mother R07</title>
+  <link rel="icon" type="image/svg+xml" href="../house-material-mother-r03/KAOPULOGO-vector.svg">
+  <style>
+    :root{color-scheme:dark;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#eef2eb;background:#14191b;--edge:#344345;--panel:#1d2528;--muted:#bdccca}
+    *{box-sizing:border-box}
+    body{margin:0}
+    [hidden]{display:none!important}
+    a{color:#c7e3d9}
+    button,select,input{font:inherit;color:inherit}
+    button{cursor:pointer}
+    button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+    :focus-visible{outline:2px solid #b6dacf;outline-offset:2px}
+    .mast{display:flex;align-items:center;gap:9px;padding:12px 18px;border-bottom:1px solid var(--edge)}
+    .mast img{object-fit:contain}
+    .mast h1{margin:0;font-size:1.4rem}
+    .version{margin-left:auto;color:var(--muted);font-size:.8rem}
+    #home{max-width:1512px;padding:clamp(11px,2.1vw,24px);margin:auto}
+    .gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+    .card{display:block;background:var(--panel);border:1px solid var(--edge);padding:0;text-align:left;overflow:hidden;min-width:0;border-radius:7px}
+    .card img{display:block;width:100%;height:auto;aspect-ratio:552/423;object-fit:contain;background:#393f40}
+    .card span{display:block;padding:7px 9px;font-size:.85rem}
+    .card:hover,.action:hover,.action[aria-pressed=true]{border-color:#86a799;background:#284139}
+    .second{margin-top:13px;padding-top:8px;border-top:1px solid var(--edge)}
+    .second h2{margin:0 0 4px;font-size:.9rem}
+    .action,select{border:1px solid var(--edge);border-radius:4px;background:var(--panel);padding:3px 6px;font-size:.77rem;line-height:1.45;min-height:24px}
+    #inspect{padding:3px 3px 6px}
+    .stage{height:83dvh;min-height:220px;display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+    .stage[data-compare=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .viewport{height:100%;min-width:0;min-height:0;background:#232a2b;overflow:hidden;border-radius:3px;position:relative}
+    .viewport iframe{display:block;border:0;width:100%;height:100%}
+    #wait{position:absolute;inset:0;pointer-events:none}
+    .dock{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 2px 0}
+    #caseTitle{margin:0 3px 0 0;font-size:.84rem;font-weight:650}
+    .dock label{font-size:.73rem;display:inline-flex;align-items:center;gap:3px}
+    .dock input[type=range],#more input[type=range]{width:72px;min-width:0;accent-color:#bad4c4}
+    .dock output,#more output{min-width:27px;font-size:.7rem;font-variant-numeric:tabular-nums}
+    #status{font-size:.72rem;color:var(--muted);margin:4px 2px 0;line-height:1.4;min-height:1em}
+    #more{margin:5px 2px 0;font-size:.76rem;color:var(--muted)}
+    #more summary{cursor:pointer}
+    #more p{margin:4px 0}
+    .more-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin:5px 0}
+    .more-controls label{display:inline-flex;align-items:center;gap:3px}
+    #nativeStage{min-height:60px;max-height:130px;border:1px solid var(--edge);border-radius:4px;overflow:auto}
+    #nativeStage iframe{width:100%;height:130px;border:0;display:block}
+    @media(max-width:1000px){.gallery{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(max-width:670px){
+      .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .stage{height:78dvh}
+      .stage[data-compare=true]{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+    }
+  </style>
+</head>
+<body>
+  <header class="mast" id="mast">
+    <img src="../house-material-mother-r03/KAOPULOGO-vector.svg" width="38" height="31" alt="靠谱">
+    <h1 lang="en">Material Mother</h1><span class="version">R07</span>
+  </header>
+  <main>
+    <section id="home" aria-label="岩石与材质">
+      <div class="gallery" id="cards"></div>
+      <section class="second" aria-label="实验室">
+        <h2>实验室</h2>
+        <button type="button" class="action" id="tension">张力铁链 · TENSION</button>
+      </section>
+    </section>
+    <section id="inspect" hidden>
+      <div class="stage" id="stage" data-compare="false">
+        <div class="viewport" id="teacher" hidden></div>
+        <div class="viewport" id="student"></div>
+      </div>
+      <div class="dock">
+        <button type="button" class="action" id="back">← 总览</button>
+        <h2 id="caseTitle"></h2>
+        <button type="button" class="action" id="comparison" aria-pressed="false">老师对照</button>
+        <label>实绘<select id="precision" disabled>
+          <option value="960">D1 · 960</option>
+          <option value="2560">2K</option>
+          <option value="3840">4K</option>
+        </select></label>
+        <button type="button" class="action" id="resetView" disabled>镜头复位</button>
+        <button class="action" type="button" id="zoomIn" disabled aria-label="放大">＋</button>
+        <button class="action" type="button" id="zoomOut" disabled aria-label="缩小">−</button>
+        <div class="more-controls" id="quick"></div>
+      </div>
+      <p id="status" role="status"></p>
+      <details id="more">
+        <summary>材质参数</summary>
+        <div class="more-controls" id="fine"></div>
+        <div id="nativeStage" hidden></div>
+        <p id="notes"></p>
+        <a target="_blank" rel="noopener" id="source" hidden>来源</a>
+      </details>
+    </section>
+  </main>
+  <script type="module" src="./workbench.mjs"></script>
+</body>
+</html>
