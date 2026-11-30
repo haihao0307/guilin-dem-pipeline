@@ -364,6 +364,7 @@ function chainControls(scene) {
   setInteraction('orbit');
   const hold = button('按住拉链');
   hold.onpointerdown = event => {
+    event.preventDefault();
     hold.setPointerCapture(event.pointerId);
     api.setPull(true);
   };
