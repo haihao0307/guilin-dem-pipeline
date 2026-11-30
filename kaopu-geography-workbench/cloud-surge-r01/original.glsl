@@ -1,0 +1,1 @@
+float i,e,v,E=1e-4;vec3 q,p,d=vec3((FC.xy-.5*r)/r.y,1);q++;d.zy*=rotate2D(.6);for(q.z=t;i++<2e2;v=sign(q.y),i>1e2?d/=d,d.y*=v,e+=E:e,o+=min(E,log(e*e)/5e3)*FC.zzww+.003,p=q+=d*e*.4,e=p.y=p.y*v-.5)for(v=1.;v<1e3;e+=abs(dot(sin(p*v)+.3,p-p+.4/v)))p.xz*=rotate2D(v+=v);

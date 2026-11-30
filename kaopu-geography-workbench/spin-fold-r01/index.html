@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>旋折分形 R01 · Geography Mother</title>
+<link rel="icon" href="../geography-mother-logo-r01.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../geography-mother-r01.css">
+</head>
+<body class="geo-page">
+<header class="geo-header"><a class="geo-brand" href="../geography-mother-r01/"><img src="../geography-mother-logo-r01.svg" alt="靠谱">Geography Mother</a><small class="geo-version">R01</small></header>
+<main class="geo-frame">
+<section class="geo-stage" aria-label="旋折分形实时画面"><canvas id="scene" width="480" height="270" aria-label="旋折分形实时画面"></canvas></section>
+<section class="geo-dock" aria-label="场景控件">
+<h1>旋折分形</h1>
+<div class="geo-tools">
+<button id="play" disabled>暂停</button><button id="reset" disabled>复位</button>
+<label>采样 <select id="size" disabled><option value="320">320 × 180</option><option value="480" selected>480 × 270</option><option value="640">640 × 360</option><option value="960">960 × 540</option></select></label>
+<label>时间 <input id="time" type="range" min="0" max="60" step=".01" value="0" disabled><output id="time-label" for="time">0.00 s</output></label>
+</div>
+<p><output id="status" role="status">准备 WebGL2</output></p>
+<p>Yohei Nishitsuji · <a href="https://x.com/YoheiNishitsuji">原作者</a> · <a href="./original.glsl">原始代码</a></p>
+</section>
+</main>
+<script type="text/plain" id="original">for(float i,g,e,s;++i<65.;){vec3 p=vec3((FC.xy-.5*r)/r.x*.4+vec2(0,1.5),g-1.);p.zx*=rotate2D(t*.5);s=1.8;for(int i;i++<18;p=vec3(0,4,.7)-abs(abs(p)*e-vec3(2.4-g,3.99+e*.08,3.8)))s*=e=5.7/dot(p,p*.5);g+=p.y/s;s=log2(s)+g*g;o.rgb+=.019-hsv(.3/p.y,p.z*.1,s/1e3);}</script>
+<script src="../geography-glsl-player-r01.js"></script>
+</body></html>

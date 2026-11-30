@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>涌流云层 R01 · Geography Mother</title>
+<link rel="icon" href="../geography-mother-logo-r01.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../geography-mother-r01.css">
+</head>
+<body class="geo-page">
+<header class="geo-header"><a class="geo-brand" href="../geography-mother-r01/"><img src="../geography-mother-logo-r01.svg" alt="靠谱">Geography Mother</a><small class="geo-version">R01</small></header>
+<main class="geo-frame">
+<section class="geo-stage" aria-label="涌流云层实时画面"><canvas id="scene" width="480" height="270" aria-label="涌流云层实时画面"></canvas></section>
+<section class="geo-dock" aria-label="场景控件">
+<h1>涌流云层</h1>
+<div class="geo-tools">
+<button id="play" disabled>暂停</button><button id="reset" disabled>复位</button>
+<label>采样 <select id="size" disabled><option value="320">320 × 180</option><option value="480" selected>480 × 270</option><option value="640">640 × 360</option><option value="960">960 × 540</option></select></label>
+<label>时间 <input id="time" type="range" min="0" max="60" step=".01" value="0" disabled><output id="time-label" for="time">0.00 s</output></label>
+</div>
+<p><output id="status" role="status">准备 WebGL2</output></p>
+<p><a href="./original.glsl">原始代码</a></p>
+</section>
+</main>
+<script type="text/plain" id="original">float i,e,v,E=1e-4;vec3 q,p,d=vec3((FC.xy-.5*r)/r.y,1);q++;d.zy*=rotate2D(.6);for(q.z=t;i++<2e2;v=sign(q.y),i>1e2?d/=d,d.y*=v,e+=E:e,o+=min(E,log(e*e)/5e3)*FC.zzww+.003,p=q+=d*e*.4,e=p.y=p.y*v-.5)for(v=1.;v<1e3;e+=abs(dot(sin(p*v)+.3,p-p+.4/v)))p.xz*=rotate2D(v+=v);</script>
+<script src="../geography-glsl-player-r01.js"></script>
+</body></html>
