@@ -27,7 +27,7 @@ export function patchShapeVariant(source, file) {
     source = replaceOnce(source, 'vec2 map( in vec3 p )\n{', `${shapes}\nvec2 map( in vec3 p )\n{\n    if(uKaopuShapeVariant!=0)p=kaopuShapeInverse()*p;`, file);
     source = replaceOnce(source, '    return dt;\n}', '    if(uKaopuShapeVariant!=0)dt.x*=.75;\n    return dt;\n}', file);
     const box = 'uKaopuShapeVariant==0?vec3(1.0):vec3(1.45,1.2,1.30)';
-    return replaceOnce(source,'iBox( ro, rd, vec3(1.0) )',`iBox( ro, rd, ${box} )`,file)
+    return source.replaceAll('iBox( ro, rd, vec3(1.0) )',`iBox( ro, rd, ${box} )`)
       .replace('iBox(ro,rd,vec3(1.0+.18))',`iBox(ro,rd,(${box})+vec3(.18))`);
   }
   source = replaceOnce(source, 'vec4 map( in vec3 p )\n{', `${shapes}\nvec4 map( in vec3 p )\n{\n    if(uKaopuShapeVariant!=0)p=kaopuShapeInverse()*p;`, file);

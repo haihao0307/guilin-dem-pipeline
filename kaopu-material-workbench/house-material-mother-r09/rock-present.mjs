@@ -11,6 +11,7 @@ const contexts = new WeakMap();
 const fetched = new Map();
 const rawShaders = new Map();
 const effectsShaders = new Map();
+const pendingFrames = new WeakMap();
 const overlayDefaults = {mossAmount:0,fiberAmount:.78,fiberLength:.52,glowAmount:0,glowSpeed:.5,glowRange:.5,fxTime:0};
 
 function qualitySpec(tier) {
@@ -90,6 +91,28 @@ function advance(configuration, seconds) {
   if (configuration.overlays.glowAmount <= 0) return false;
   configuration.overlays.fxTime += Math.max(0,Math.min(seconds,.14));
   return true;
+}
+
+// A browser may submit redraws much faster than a software renderer completes
+// them. Let the submitted frame finish before an automatic redraw queues more.
+function animationReady(gl) {
+  const pending = pendingFrames.get(gl);
+  if (!pending) return true;
+  if (gl.clientWaitSync(pending,0,0) === gl.TIMEOUT_EXPIRED) return false;
+  gl.deleteSync(pending);
+  pendingFrames.delete(gl);
+  return true;
+}
+
+function frameQueued(gl,configuration,nominalWidth) {
+  if (nominalWidth < 2560 && !configuration.overlays.mossAmount && !configuration.overlays.glowAmount) return;
+  const old = pendingFrames.get(gl);
+  if (old) gl.deleteSync(old);
+  const pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if (pending) {
+    pendingFrames.set(gl,pending);
+    gl.flush();
+  } else pendingFrames.delete(gl);
 }
 
 function presentationUniforms(configuration) {
@@ -234,7 +257,8 @@ export async function installRockPresentation(frame, {
   const snapshot = restoreState?.caseId === caseId ? restoreState : null;
   if (student) {
     window.KAOPU_R09_ROCK_SHADER ??= Object.freeze({ source: transformShader,read:cachedText,uniforms:presentationUniforms,
-      activeShader,frameSize,advance,frameInterval:nominal => nominal >= 3840 ? 110 : nominal >= 2560 ? 72 : 40 });
+      activeShader,frameSize,advance,animationReady,frameQueued,
+      frameInterval:nominal => nominal >= 3840 ? 110 : nominal >= 2560 ? 72 : 40 });
     const documentSource = await studentDocument(pageURL,study,shadowOnly,initialQuality,snapshot,aspect,shapeVariant);
     if (!frame.isConnected) throw new DOMException('岩石视窗已切换', 'AbortError');
     frame.srcdoc = documentSource;
