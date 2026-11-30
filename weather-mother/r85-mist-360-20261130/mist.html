@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>body{margin:0;background:#9dbedc}canvas{display:block;width:100vw;height:100vh}.bar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#fffffff0;padding:9px;border-radius:9px;font:14px system-ui;color:#173246}button{margin-right:10px}</style><canvas aria-label="360 degree cloud view"></canvas><div class="bar"><label>细节 <select id="detail"><option value="0">原始</option><option value="1" selected>柔细</option><option value="2">丰富</option></select></label> <label>云速 <input id="speed" type="range" min="0" max="200" value="100" aria-label="云速"></label> <button id="toggle">暂停</button><span id="fps">正在加载</span></div><script>
+const gl=document.querySelector('canvas').getContext('webgl2');const vs=`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;const fs=`#version 300 es
+precision highp float;precision highp sampler3D;uniform vec2 resolution;uniform float time;uniform float detail;uniform float angle;uniform float pitch;uniform sampler3D noiseTex;out vec4 color;vec4 n(vec3 p){return texture(noiseTex,p);}float cloudField(vec3 position){
+ vec3 p=position*.5+n(position*2.+time*.006).xyz*.02;
+ float body=.9*n(p).r*n(p*vec3(.5,1,.5)).g;
+ float fine=n(p*5.1).a;
+ return body+.1*fine*fine;
+}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*resolution)/resolution.y;
+ float cy=cos(angle),sy=sin(angle),cp=cos(pitch),sp=sin(pitch);
+ vec3 forward=vec3(sy*cp,sp,cy*cp);
+ vec3 right=vec3(cy,0.,-sy);
+ vec3 up=cross(forward,right);
+ vec3 ray=normalize(forward+right*uv.x+up*uv.y);
+ vec3 drift=vec3(0,time*.03,0);
+ vec3 sky=mix(vec3(.72,.87,.97),vec3(.40,.61,.84),smoothstep(-.65,.8,ray.y));
+ vec3 colorSum=vec3(0);
+ float tr=1.;
+ vec3 light=normalize(vec3(.6,.2,.8));
+ for(int i=0;i<30;i++){
+  float distance=.2+(float(i)+.5)*.01;
+  vec3 point=ray*distance+drift;
+  float body=cloudField(point);
+  float ramp=sqrt((distance-.1)/.3);
+  float density=max(body-.3,0.)*ramp*1.7;
+  float edge=smoothstep(.26,.32,body)*(1.-smoothstep(.33,.41,body));
+  if(detail>0. && edge>0.){
+   vec3 q=vec3(point.x+point.y*.6,point.y-point.x*.35,point.z);
+   float strand=n(q*vec3(2.,8.,4.5)+vec3(.21,.37,.13)).g;
+   density+=edge*detail*pow(smoothstep(.43,.78,strand),1.5)*.055;
+  }
+  if(density<.001)continue;
+  float nearby=cloudField(point+light*.012);
+  float lit=smoothstep(-.13,.13,body-nearby);
+  vec3 tint=mix(vec3(.70,.76,.83),vec3(.99,.96,.91),.24+.65*lit);
+  float alpha=1.-exp(-density);
+  colorSum+=tr*alpha*tint;
+  tr*=1.-alpha;
+  if(tr<.015)break;
+ }
+ color=vec4(colorSum+sky*tr,1);
+}`;function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}let program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);let bytes=new Uint8Array(64*64*64*4),seed=4217;for(let i=0;i<bytes.length;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;bytes[i]=(seed>>>0)&255}let tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,tex);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,64,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);for(let v of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,v,gl.REPEAT);gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);let canvas=gl.canvas,yaw=0,pitch=0,pointer=null;
+canvas.style.touchAction='none';
+canvas.style.cursor='grab';
+canvas.addEventListener('pointerdown',e=>{
+ if(pointer || e.button!==0)return;
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+ canvas.setPointerCapture(e.pointerId);
+ canvas.style.cursor='grabbing';
+});
+canvas.addEventListener('pointermove',e=>{
+ if(pointer?.id!==e.pointerId)return;
+ yaw=(yaw-(e.clientX-pointer.x)*.006)%(2*Math.PI);
+ pitch=Math.max(-1.56,Math.min(1.56,pitch+(e.clientY-pointer.y)*.006));
+ pointer.x=e.clientX;
+ pointer.y=e.clientY;
+});
+canvas.addEventListener('lostpointercapture',e=>{
+ if(pointer?.id!==e.pointerId)return;
+ pointer=null;
+ canvas.style.cursor='grab';
+});
+let playing=true,clock=0,last=0,mark=0,count=0;document.getElementById('toggle').onclick=()=>{playing=!playing;document.getElementById('toggle').textContent=playing?'暂停':'播放'};function tick(t){if(last&&playing)clock+=Math.min(.1,(t-last)/1000)*Number(document.getElementById("speed").value)/100;last=t;let w=Math.min(1280,innerWidth),h=Math.round(w*innerHeight/innerWidth);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.uniform2f(gl.getUniformLocation(program,'resolution'),w,h);gl.uniform1f(gl.getUniformLocation(program,'time'),clock);gl.uniform1f(gl.getUniformLocation(program,'detail'),Number(document.getElementById('detail').value));gl.uniform1f(gl.getUniformLocation(program,'angle'),yaw);gl.uniform1f(gl.getUniformLocation(program,'pitch'),pitch);gl.drawArrays(gl.TRIANGLES,0,3);count++;if(t-mark>1000){document.getElementById('fps').textContent=w+' × '+h+' · '+Math.round(count*1000/(t-mark))+' FPS';mark=t;count=0}requestAnimationFrame(tick)}requestAnimationFrame(tick)</script></html>

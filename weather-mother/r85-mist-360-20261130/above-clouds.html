@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>云海之上</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { color-scheme: dark; font: 14px/1.4 system-ui, "Microsoft YaHei", sans-serif; color: #efedeb; }
+body { margin: 0; background: #242526; }
+main { min-height: 100svh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+header, footer, .variant-bar, .phases { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 11px; }
+header, footer { padding: 8px 14px; background: #242526; }
+header { border-bottom: 1px solid #444548; }
+footer { border-top: 1px solid #444548; }
+h1 { font-size: 17px; margin: 0 auto 0 0; }
+a { color: #f2bf91; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.stage { position: relative; background:#111214; display: grid; place-items: center; min-height: 0; min-width: 0; }
+canvas { width: 100%; height: 100%; display: block; min-height: 0; touch-action: none; }
+#status { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); max-width: 80%; overflow: auto; max-height: 70%; background: #252628ee; padding: 10px 16px; border: 1px solid #686a6e; border-radius: 5px; }
+button { font: inherit; color: inherit; border: 1px solid #56575a; background: #333437; border-radius: 4px; padding: 5px 10px; }
+button:enabled { cursor: pointer; }
+button:enabled:hover, button[aria-pressed="true"] { background: #594a40; border-color: #bc9370; }
+button:disabled { opacity: .55; }
+:focus-visible { outline: 2px solid #e5b48c; outline-offset: 2px; }
+.time { flex: 1 1 170px; min-width: 120px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.time input { flex: 1; min-width: 0; accent-color: #ddb292; }
+output { min-width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
+
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>云海之上</h1>
+    <div id="variants" class="variant-bar" role="group" aria-label="显示模式" hidden></div>
+    <a href="./">← 返回 Weather Mother</a>
+  </header>
+  <div class="stage">
+    <canvas aria-label="云海之上实时预览"></canvas>
+    <p id="status" role="status">正在加载着色器…</p>
+  </div>
+  <footer>
+    <div id="phases" class="phases" role="group" aria-label="形态选段" hidden></div>
+    <button type="button" id="play" disabled>暂停</button>
+    <button type="button" id="reset" disabled>重播</button>
+    <label class="time">时间 <input id="time" type="range" min="0" max="24" step=".01" value="0" disabled></label>
+    <output for="time">0.00 秒</output>
+  </footer>
+</main>
+<script type="module">
+// A repeatable material volume shared by the smoke and fire passes.
+function materialNoiseBytes() {
+  const size = 64;
+  const samples = new Uint8Array(size ** 3);
+  let seed = 4217;
+  for (let i = 0; i < samples.length; i++) {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    samples[i] = seed >>> 24;
+  }
+  return samples;
+}
+
+
+const size = 256;
+const plane = size * size;
+
+function pairedNoiseBytes() {
+  const native = materialNoiseBytes();
+  const pixels = new Uint8Array(plane * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const p = y * size + x;
+      // pn reads .yx. G is this lattice slice and R equals the next z slice.
+      pixels[p * 4] = native[((y + 17) % size) * size + (x + 37) % size];
+      pixels[p * 4 + 1] = native[p];
+      pixels[p * 4 + 2] = native[plane + p];
+      pixels[p * 4 + 3] = native[2 * plane + p];
+    }
+  }
+  return pixels;
+}
+
+function upload(gl, program, channel, internal, format, pixels) {
+  const location = gl.getUniformLocation(program, 'iChannel' + channel);
+  if (location === null) return null;
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + channel);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, size, size, 0, format, gl.UNSIGNED_BYTE, pixels);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.uniform1i(location, channel);
+  return texture;
+}
+
+function bindNoiseLookup(gl, program, { volume = false, dither = false } = {}) {
+  const textures = [];
+  if (volume) textures.push(upload(gl, program, 0, gl.RGBA8, gl.RGBA, pairedNoiseBytes()));
+  if (dither) {
+    const native = materialNoiseBytes();
+    textures.push(upload(gl, program, 2, gl.R8, gl.RED, native.subarray(3 * plane, 4 * plane)));
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  return () => textures.forEach(texture => gl.deleteTexture(texture));
+}
+
+
+// Creative Commons Attribution-NonCommercial-ShareAlike 3.0. See author notices below.
+const duration = 24;
+
+function setup(gl, program) {
+  return bindNoiseLookup(gl, program, { volume: true });
+}
+
+const fragmentSource = `#version 300 es
+precision highp float;
+uniform vec3 iResolution;
+uniform float iTime;
+uniform vec4 iMouse;
+uniform sampler2D iChannel0;
+out vec4 outputColor;
+
+// "Above the clouds" by Duke
+//----------------------------
+// Clouds lighting technique came from IQ's "Clouds" https://www.shadertoy.com/view/XslGRr shader
+// Raymarcher based on Shane's "Fiery Spikeball" https://www.shadertoy.com/view/4lBXzy shader (I think that his implementation is more understandable than the original :) ) 
+// Some noises came from otaviogood's "Alien Beacon" https://www.shadertoy.com/view/ld2SzK shader
+// License Creative Commons Attribution-NonCommercial-ShareAlike 3.0
+
+// Comment this string to see different coloring technique
+#define IQCOLOUR
+// I am still not sure that this part works right. Commenting this string will improve performance a lot
+#define IQLIGHT
+// Uncomment this string to be able to find "cloudy caves" :)
+//#define MOUSE_CONTROL
+
+#define DITHERING
+
+#define pi 3.14159265
+#define R(p, a) p=cos(a)*p+sin(a)*vec2(p.y, -p.x)
+
+// iq's noise
+float pn( in vec3 x )
+{
+    vec3 p = floor(x);
+    vec3 f = fract(x);
+	f = f*f*(3.0-2.0*f);
+	vec2 uv = (p.xy+vec2(37.0,17.0)*p.z) + f.xy;
+	vec2 rg = textureLod( iChannel0, (uv+ 0.5)/256.0, 0.0 ).yx;
+	return -1.0+2.4*mix( rg.x, rg.y, f.z );
+}
+
+
+float fpn(vec3 p) 
+{
+   return pn(p*.06125)*.5 + pn(p*.125)*.25 + pn(p*.25)*.125;
+}
+
+float rand(vec2 co)
+{// implementation found at: lumina.sourceforge.net/Tutorials/Noise.html
+	return fract(sin(dot(co*0.123,vec2(12.9898,78.233))) * 43758.5453);
+}
+
+// otaviogood's noise from https://www.shadertoy.com/view/ld2SzK
+//--------------------------------------------------------------
+// This spiral noise works by successively adding and rotating sin waves while increasing frequency.
+// It should work the same on all computers since it's not based on a hash function like some other noises.
+// It can be much faster than other noise functions if you're ok with some repetition.
+const float nudge = 0.739513;	// size of perpendicular vector
+float normalizer = 1.0 / sqrt(1.0 + nudge*nudge);	// pythagorean theorem on that perpendicular to maintain scale
+float SpiralNoiseC(vec3 p)
+{
+    float n = 0.0;	// noise amount
+    float iter = 1.0;
+    for (int i = 0; i < 8; i++)
+    {
+        // add sin and cos scaled inverse with the frequency
+        n += -abs(sin(p.y*iter) + cos(p.x*iter)) / iter;	// abs for a ridged look
+        // rotate by adding perpendicular and scaling down
+        p.xy += vec2(p.y, -p.x) * nudge;
+        p.xy *= normalizer;
+        // rotate on other axis
+        p.xz += vec2(p.z, -p.x) * nudge;
+        p.xz *= normalizer;
+        // increase the frequency
+        iter *= 1.733733;
+    }
+    return n;
+}
+
+float SpiralNoise3D(vec3 p)
+{
+    float n = 0.0;
+    float iter = 1.0;
+    for (int i = 0; i < 5; i++)
+    {
+        n += (sin(p.y*iter) + cos(p.x*iter)) / iter;
+        //p.xy += vec2(p.y, -p.x) * nudge;
+        //p.xy *= normalizer;
+        p.xz += vec2(p.z, -p.x) * nudge;
+        p.xz *= normalizer;
+        iter *= 1.33733;
+    }
+    return n;
+}
+
+float Clouds(vec3 p)
+{
+	float final = p.y + 4.5;
+    //final -= SpiralNoiseC(p.xyz);	// mid-range noise
+    final += SpiralNoiseC(p.zxy*0.123+100.0)*3.0;	// large scale terrain features
+    final -= SpiralNoise3D(p);	// more large scale features, but 3d, so not just a height map.
+    //final -= SpiralNoise3D(p*49.0)*0.0625*0.125;	// small scale noise for variation
+
+    return final;
+}
+
+float map(vec3 p) 
+{
+   #ifdef MOUSE_CONTROL
+   R(p.yz, -0.4+iMouse.y*0.003);
+   #else
+   R(p.yz, -25.53);
+   #endif
+   R(p.xz, iMouse.x*0.008*pi+iTime*0.1);
+   return Clouds(p) +  fpn(p*50.+iTime*5.);
+}
+
+void mainImage( out vec4 fragColor, in vec2 fragCoord )
+{  
+   // ro: ray origin
+   // rd: direction of the ray
+   vec3 rd = normalize(vec3((gl_FragCoord.xy-0.5*iResolution.xy)/iResolution.y, 1.));
+   vec3 ro = vec3(0., 0., -11.);
+   
+   // ld, td: local, total density 
+   // w: weighting factor
+   float ld=0., td=0., w;
+
+   // t: length of the ray
+   // d: distance function
+   float d=1., t=0.;
+   
+   // Distance threshold.
+   const float h = .1;
+    
+   	vec3 sundir = normalize( vec3(-1.0,0.75,1.0) );
+    // background sky     
+	float sun = clamp( dot(sundir,rd), 0.0, 1.0 );
+	vec3 col = vec3(0.6,0.71,0.75) - rd.y*0.2*vec3(1.0,0.5,1.0) + 0.15*0.5;
+	col += 0.2*vec3(1.0,.6,0.1)*pow( sun, 8.0 );
+    // clouds  
+    vec3 bgcol = col;
+	vec4 sum = vec4(0.0);
+   
+   #ifdef DITHERING
+   vec2 pos1 = ( fragCoord.xy / iResolution.xy );
+   vec2 seed = pos1 + fract(iTime);
+   t=(1.+0.2*rand(seed*vec2(1)));
+   #endif 
+   
+   // rm loop
+   for (int i=0; i<64; i++) {
+	 
+      vec3 pos = ro + t*rd;
+       
+      // Loop break conditions.
+      if(td>(1.-1./80.) || d<0.0006*t || t>120. || pos.y<-5.0 || pos.y>30.0 || sum.a > 0.99) break;
+       
+      // evaluate distance function
+      d = map(pos)*0.326; 
+      
+      // fix holes deep inside clouds
+      d=max(d,-.4);
+       
+      // check whether we are close enough
+      if (d<0.4) 
+      {
+        // compute local density and weighting factor 
+      	ld = 0.1 - d;
+        
+        #ifdef IQLIGHT
+      	ld *= clamp((ld - map(pos+0.3*sundir))/0.6, 0.0, 1.0 );
+        const float kmaxdist = 0.6;
+      	#else
+        ld *= 0.15;
+        const float kmaxdist = 0.6;
+        #endif
+          
+        w = (1. - td) * ld;   
+     
+      	// accumulate density
+      	td += w;// + 1./90.;
+              
+      	vec3 lin = vec3(0.65,0.68,0.7)*1.3 + 0.5*vec3(0.7, 0.5, 0.3)*ld;
+      
+      	#ifdef IQCOLOUR
+      	vec4 col = vec4( mix( 1.15*vec3(1.0,0.95,0.8), vec3(0.765), d ), max(kmaxdist,d) );
+      	#else
+      	vec4 col = vec4(vec3(1./exp( d * 0.2 ) * 1.05), max(kmaxdist,d));
+	  	#endif
+      
+      	col.xyz *= lin;
+        col.xyz = mix( col.xyz, bgcol, 1.0-exp(-0.0004*t*t) );
+      	// front to back blending    
+      	col.a *= 0.4;
+      	col.rgb *= col.a;
+      	sum = sum + col*(1.0-sum.a);
+        
+      }
+      
+      td += 1./70.;
+       
+      // enforce minimum stepsize
+      d = max(d, 0.04); 
+      
+	  #ifdef DITHERING
+      // add in noise to reduce banding and create fuzz
+      d=abs(d)*(1.+0.28*rand(seed*vec2(i)));
+      #endif 
+	  
+      // step forward
+      t += d*.5;
+      
+   }
+ 
+   	sum = clamp( sum, 0.0, 1.0 );
+    col = vec3(0.6,0.71,0.75) - rd.y*0.2*vec3(1.0,0.5,1.0) + 0.15*0.5;
+    col = col*(1.0-sum.w) + sum.xyz;
+    
+    // sun glare    
+	col += 0.1*vec3(1.0,0.4,0.2)*pow( sun, 3.0 );
+   
+   fragColor = vec4(col, 1.0); 
+}
+
+void main() {
+  mainImage(outputColor, gl_FragCoord.xy);
+}
+`;
+
+const bundledScene = {duration, setup, fragmentSource};
+const vertexSource = `#version 300 es
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(p * 2. - 1., 0., 1.);
+}`;
+
+function compile(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  const error = gl.getShaderInfoLog(shader);
+  gl.deleteShader(shader);
+  throw new Error(error || '着色器编译失败');
+}
+
+function programFor(gl, fragmentSource) {
+  const vert = compile(gl, gl.VERTEX_SHADER, vertexSource);
+  let frag;
+  try {
+    frag = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+    const program = gl.createProgram();
+    gl.attachShader(program, vert);
+    gl.attachShader(program, frag);
+    gl.linkProgram(program);
+    if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+    const error = gl.getProgramInfoLog(program);
+    gl.deleteProgram(program);
+    throw new Error(error || '着色器链接失败');
+  } finally {
+    gl.deleteShader(vert);
+    if (frag) gl.deleteShader(frag);
+  }
+}
+
+async function start() {
+  const canvas = document.querySelector('canvas');
+  const stage = canvas.parentElement;
+  const status = document.querySelector('#status');
+  const playButton = document.querySelector('#play');
+  const resetButton = document.querySelector('#reset');
+  const timeline = document.querySelector('#time');
+  const output = document.querySelector('output');
+  const extra = document.querySelector('#phases');
+  const variantBar = document.querySelector('#variants');
+  const aspect = Number(stage.dataset.aspect);
+  const effect = bundledScene;
+  const gl = canvas.getContext('webgl2', { antialias:false, alpha:false, depth:false, stencil:false });
+  if (!gl) throw new Error('当前浏览器无法启动 WebGL2。');
+  const duration = effect.duration ?? 24;
+  const period = effect.period ?? duration;
+
+  let program;
+  let uniforms;
+  let release;
+  let raf = 0;
+  let lastStamp;
+  let time = 0;
+  let frame = 0;
+  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches && !new URL(location.href).searchParams.has('paused');
+  let lost = false;
+  let zoom = 0;
+  let pointer = null;
+  const mouse = [0, 0, 0, 0];
+  const zoomKeys = new Set();
+  const phaseButtons = [];
+  const variantButtons = [];
+  let variant = 0;
+
+  function loopsHere() {
+    return effect.loop === true || effect.loopVariants?.includes(variant) === true;
+  }
+
+  function rangeEnd() {
+    if (loopsHere()) return period;
+    if (effect.continuous) return Math.max(duration, Math.ceil((time + .01) / duration) * duration);
+    return duration;
+  }
+
+  function setup() {
+    program = programFor(gl, effect.fragmentSource);
+    gl.useProgram(program);
+    uniforms = Object.fromEntries(['iResolution','iTime','iFrame','iMouse','uZoom','uVariant'].map(name =>
+      [name, gl.getUniformLocation(program, name)]));
+    release = effect.setup?.(gl, program);
+  }
+
+  function fit() {
+    const bounds = stage.getBoundingClientRect();
+    const cssHeight = aspect ? Math.min(bounds.height, bounds.width / aspect) : bounds.height;
+    canvas.style.height = cssHeight < bounds.height ? cssHeight + 'px' : '';
+    const scale = Math.min(devicePixelRatio, 1.5, Math.sqrt((effect.pixelBudget ?? 540000) / Math.max(1,bounds.width * cssHeight)));
+    const width = Math.max(1, Math.round(bounds.width * scale));
+    const height = Math.max(1, Math.round(cssHeight * scale));
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+  }
+
+  function draw() {
+    fit();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(program);
+    gl.uniform3f(uniforms.iResolution, canvas.width, canvas.height, 1);
+    gl.uniform1f(uniforms.iTime, time);
+    gl.uniform1i(uniforms.iFrame, Math.floor(time * 60));
+    gl.uniform4fv(uniforms.iMouse, mouse);
+    gl.uniform1f(uniforms.uZoom, Math.min(1.4, zoom + zoomKeys.size * .7));
+    gl.uniform1i(uniforms.uVariant, variant);
+    effect.render?.(gl, program, {time, width:canvas.width, height:canvas.height, frame});
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    frame++;
+    const end = rangeEnd();
+    if (Number(timeline.max) !== end) timeline.max = end;
+    timeline.value = time;
+    output.value = time.toFixed(2) + ' 秒';
+    if (!status.hidden) status.hidden = true;
+  }
+
+  function tick(stamp) {
+    raf = 0;
+    if (lost) return;
+    if (playing && lastStamp !== undefined) {
+      const next = time + Math.min(.1, (stamp - lastStamp) * .001);
+      if (loopsHere()) time = next % period;
+      else if (effect.continuous) time = next;
+      else {
+        time = Math.min(next, duration);
+        if (time === duration) setPlaying(false);
+      }
+    }
+    lastStamp = playing ? stamp : undefined;
+    draw();
+    if (playing) invalidate();
+  }
+
+  function invalidate() {
+    if (!lost && !raf && !document.hidden) raf = requestAnimationFrame(tick);
+  }
+
+  function setTime(value) {
+    if (!Number.isFinite(value)) return;
+    const end = loopsHere() ? period : effect.continuous ? Infinity : duration;
+    time = Math.max(0, Math.min(end, value));
+    lastStamp = undefined;
+    invalidate();
+  }
+
+  function setPlaying(value) {
+    playing = Boolean(value);
+    if (playing && !effect.continuous && !loopsHere() && time === duration) time = 0;
+    playButton.textContent = playing ? '暂停' : '播放';
+    lastStamp = undefined;
+    invalidate();
+  }
+
+  function setVariant(value) {
+    variant = value;
+    if (loopsHere() && time > period) time %= period;
+    variantButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === value)));
+    invalidate();
+  }
+
+  setup();
+  playButton.disabled = resetButton.disabled = timeline.disabled = false;
+  timeline.max = duration;
+  for (const phase of effect.phases ?? []) {
+    const button = document.createElement('button');
+    button.textContent = phase.label;
+    button.addEventListener('click', () => {
+      setPlaying(false);
+      setTime(phase.time);
+    });
+    extra.append(button);
+    phaseButtons.push(button);
+  }
+  extra.hidden = !phaseButtons.length;
+  for (const label of effect.variants ?? []) {
+    const index = variantButtons.length;
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.addEventListener('click', () => setVariant(index));
+    variantBar.append(button);
+    variantButtons.push(button);
+  }
+  variantBar.hidden = !variantButtons.length;
+  setVariant(0);
+  playButton.addEventListener('click', () => setPlaying(!playing));
+  resetButton.addEventListener('click', () => {
+    zoom = 0;
+    zoomKeys.clear();
+    mouse.fill(0);
+    setTime(0);
+    setPlaying(true);
+  });
+  timeline.addEventListener('input', () => {
+    const next = Number(timeline.value);
+    setPlaying(false);
+    setTime(next);
+  });
+
+  if (uniforms.uZoom !== null) {
+    canvas.tabIndex = 0;
+    canvas.setAttribute('aria-label', '特效预览，滚轮或 1 至 3 键缩放');
+    canvas.addEventListener('wheel', event => {
+      event.preventDefault();
+      zoom = Math.min(1.4, Math.max(0, zoom - event.deltaY * .0012));
+      invalidate();
+    }, {passive:false});
+    window.addEventListener('keydown', event => {
+      if (['1','2','3'].includes(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        zoomKeys.add(event.key);
+        invalidate();
+      }
+    });
+    window.addEventListener('keyup', event => {
+      if (zoomKeys.delete(event.key)) invalidate();
+    });
+    window.addEventListener('blur', () => {
+      zoomKeys.clear();
+      invalidate();
+    });
+  }
+  if (uniforms.iMouse !== null && effect.pointer === true) {
+    function position(event) {
+      const box = canvas.getBoundingClientRect();
+      return [(event.clientX - box.left) * canvas.width / box.width,
+        (box.bottom - event.clientY) * canvas.height / box.height];
+    }
+    canvas.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || pointer !== null) return;
+      pointer = event.pointerId;
+      canvas.setPointerCapture(pointer);
+      const [x,y] = position(event);
+      mouse.splice(0, 4, x, y, x || .001, y || .001);
+      invalidate();
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (pointer !== event.pointerId) return;
+      mouse.splice(0, 2, ...position(event));
+      invalidate();
+    });
+    canvas.addEventListener('lostpointercapture', () => {
+      pointer = null;
+      mouse[2] = -Math.abs(mouse[2]);
+      mouse[3] = -Math.abs(mouse[3]);
+      invalidate();
+    });
+  }
+
+  const observer = new ResizeObserver(invalidate);
+  observer.observe(stage);
+  document.addEventListener('visibilitychange', () => {
+    lastStamp = undefined;
+    invalidate();
+  });
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    lost = true;
+    status.textContent = 'WebGL 已中断，正在等待恢复。';
+    status.hidden = false;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    try {
+      setup();
+      lost = false;
+      lastStamp = undefined;
+      invalidate();
+    } catch (error) { showError(error); }
+  });
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    observer.disconnect();
+    cancelAnimationFrame(raf);
+    if (typeof release === 'function') release();
+    gl.deleteProgram(program);
+  });
+  window.shaderStudy = { setTime, setPlaying, setVariant, getState: () =>
+    ({time, playing, frame, duration:rangeEnd(), looping:loopsHere(), zoom, variant, size:[canvas.width, canvas.height], lost}) };
+  setPlaying(playing);
+}
+
+function showError(error) {
+  const status = document.querySelector('#status');
+  status.textContent = '无法显示此着色器。' + error.message;
+  status.hidden = false;
+  console.error(error);
+}
+start().catch(showError);
+
+</script>
+</body>
+</html>
