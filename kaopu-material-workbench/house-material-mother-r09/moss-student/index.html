@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#25291e" />
+    <meta name="description" content="Material Mother 覆苔岩课堂，沿用 mrdoob 的程序场景与 MIT 许可，单独调整苔叶和岩面的材质响应。" />
+    <title>Material Mother · 覆苔岩学生</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      if (new URLSearchParams(location.search).get('embedded') === '1') document.documentElement.dataset.embedded = '1';
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/build/three.webgpu.js",
+          "three/webgpu": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/build/three.webgpu.js",
+          "three/tsl": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/build/three.tsl.js",
+          "three/addons/": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/examples/jsm/"
+        }
+      }
+    </script>
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/build/three.core.js" />
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/build/three.webgpu.js" />
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/build/three.tsl.js" />
+    <link rel="modulepreload" href="main.js" />
+  </head>
+  <body>
+    <main aria-label="覆苔岩学生 WebGPU 视图">
+      <canvas tabindex="0" aria-label="拖动旋转，滚轮缩放，双击近看；空格暂停，R 恢复视角。"></canvas>
+    </main>
+    <header>
+      <span>覆苔岩 · 学生材质调校</span>
+      <p><a href="https://mrdoob.github.io/codevember-2026/05/">mrdoob · Codevember 2026 / 05</a> · <a href="LICENSE">MIT</a></p>
+    </header>
+    <div id="status" role="status">Growing moss…</div>
+    <div id="focus-mark" aria-hidden="true" hidden></div>
+    <script type="module" src="bootstrap.js"></script>
+  </body>
+</html>
