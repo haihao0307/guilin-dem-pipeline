@@ -277,12 +277,12 @@ export async function installRockPresentation(frame, {
   const detachLoss = () => watchedCanvas?.removeEventListener('webglcontextlost', reportLoss);
   const deadline = performance.now() + 45000;
   try {
-    while (performance.now() < deadline) {
+    for (;;) {
       if (!frame.isConnected) throw new DOMException('岩石视窗已切换', 'AbortError');
       const doc = frame.contentDocument;
       const expected = student ? doc?.documentElement?.dataset.kaopuRockR09 === 'student' : doc?.URL === pageURL.href;
       const canvas = expected && doc.getElementById('canvas');
-      if (canvas && doc.readyState !== 'loading') {
+      if (canvas) {
         if (!watchedCanvas) {
           watchedCanvas = canvas;
           canvas.addEventListener('webglcontextlost', reportLoss);
@@ -297,6 +297,7 @@ export async function installRockPresentation(frame, {
         if (api?.ready && api.packet()?.case === caseId) return attachPresentation(api, frame, canvas, student, detachLoss, caseId);
         if (student && child.KAOPU_R09_BOOT_ERROR) throw Error(child.KAOPU_R09_BOOT_ERROR);
       }
+      if (performance.now() >= deadline) break;
       await new Promise(resolve => setTimeout(resolve, 50));
     }
     throw Error('岩石实时画面未能载入');
