@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴岚流云 · Weather Mother R87</title>
+<style>
+body{margin:0;background:#101227;color:#fff3dc;font:14px system-ui}
+canvas{position:fixed;inset:0;width:100%;height:100%;}
+
+aside{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 10px;background:#211b27eb;border:1px solid #ba97646a;border-radius:14px;white-space:nowrap}
+button{color:inherit;background:#3a2c39;border:1px solid #a08367;border-radius:8px;padding:6px 9px;cursor:pointer}
+#message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#stats{font-variant-numeric:tabular-nums}
+@media(max-width:500px){#hint{display:none}}
+</style>
+<canvas aria-label="三维晴岚流云"></canvas>
+<p id="message" role="status" hidden></p>
+<aside aria-label="流云控制">
+  <button id="play" type="button">暂停</button>
+  <span id="stats">启动中</span>
+</aside>
+<script id="frag" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 uSize;
+uniform float uTime;
+out vec4 color;
+
+// 2D Clouds by Drift, https://www.shadertoy.com/view/4tdSWr
+const mat2 octaveTransform = mat2(1.6, 1.2, -1.2, 1.6);
+vec2 gradient(vec2 p) {
+    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+    return -1.0 + 2.0 * fract(sin(p) * 43758.5453123);
+}
+float simplex(vec2 p) {
+    const float K1 = 0.366025404;
+    const float K2 = 0.211324865;
+    vec2 i = floor(p + (p.x + p.y) * K1);
+    vec2 a = p - i + (i.x + i.y) * K2;
+    vec2 o = a.x > a.y ? vec2(1,0) : vec2(0,1);
+    vec2 b = a - o + K2;
+    vec2 c = a - 1.0 + 2.0 * K2;
+    vec3 h = max(0.5 - vec3(dot(a,a), dot(b,b), dot(c,c)), 0.0);
+    h *= h;
+    return dot(h*h * vec3(dot(a,gradient(i)), dot(b,gradient(i+o)), dot(c,gradient(i+1.0))), vec3(70.0));
+}
+void main() {
+    vec2 p = gl_FragCoord.xy / uSize;
+    vec2 uv = p * vec2(uSize.x / uSize.y, 1.0) * 1.1;
+    float t = uTime * 0.03;
+    vec2 warp = uv * 0.5;
+    float q = 0.0, amplitude = 0.1;
+    for (int i = 0; i < 7; ++i) {
+        q += simplex(warp) * amplitude;
+        warp = octaveTransform * warp;
+        amplitude *= 0.4;
+    }
+    vec2 shape = uv - (q - t);
+    float ridge = 0.0, body = 0.0, ridgeWeight = 0.8, bodyWeight = 0.7;
+    for (int i = 0; i < 8; ++i) {
+        float n = simplex(shape);
+        ridge += abs(ridgeWeight * n);
+        body += bodyWeight * n;
+        shape = octaveTransform * shape + t;
+        ridgeWeight *= 0.7;
+        bodyWeight *= 0.6;
+    }
+    vec2 shade = uv * 2.0 - (q - 2.0 * t);
+    vec2 shadeRidge = uv * 3.0 - (q - 3.0 * t);
+    float tone = 0.0, ridgeTone = 0.0, weight = 0.4;
+    for (int i = 0; i < 7; ++i) {
+        tone += weight * simplex(shade);
+        ridgeTone += abs(weight * simplex(shadeRidge));
+        shade = octaveTransform * shade + 2.0 * t;
+        shadeRidge = octaveTransform * shadeRidge + 3.0 * t;
+        weight *= 0.6;
+    }
+    tone += ridgeTone;
+    vec3 sky = mix(vec3(0.4,0.7,1.0), vec3(0.2,0.4,0.6), p.y);
+    vec3 cloud = vec3(1.1,1.1,0.9) * clamp(0.5 + 0.3 * tone, 0.0, 1.0);
+    float cover = 0.2 + 8.0 * (body * (ridge + body)) * ridge;
+    color = vec4(mix(sky, clamp(0.5 * sky + cloud, 0.0, 1.0), clamp(cover + tone, 0.0, 1.0)), 1.0);
+}
+</script>
+<script src="shader-stage.js"></script>
+</html>
