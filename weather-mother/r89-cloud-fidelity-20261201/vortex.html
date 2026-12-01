@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>金边旋流 · Weather Mother R89</title>
+<style>
+body{margin:0;background:#101227;color:#fff3dc;font:14px system-ui}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{position:fixed;max-width:calc(100% - 36px);flex-wrap:wrap;justify-content:center;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 10px;background:#211b27eb;border:1px solid #ba97646a;border-radius:14px;white-space:nowrap}
+aside input,aside select{font:inherit;max-width:100px} label{white-space:nowrap} input[type=number]{width:6em} #speed{width:82px;vertical-align:middle} button{color:inherit;background:#3a2c39;border:1px solid #a08367;border-radius:8px;padding:6px 9px;cursor:pointer}
+#message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#stats{font-variant-numeric:tabular-nums}
+@media(max-width:500px){#hint{display:none}}
+</style>
+<canvas data-orbit aria-label="三维金边旋流。方向键旋转，正负键缩放。" tabindex="0"></canvas>
+<p id="message" role="status" hidden></p>
+<aside aria-label="旋流控制">
+  <span id="hint">拖动环视 · 滚轮缩放</span>
+  <button id="play" type="button">暂停</button>
+  <button id="reset" type="button">原始镜头</button>
+  <span id="stats">启动中</span>
+</aside>
+<script id="frag" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp sampler3D;
+uniform vec2 uSize;
+uniform vec3 uEye;
+uniform mat3 uCamera;
+uniform float uTime;
+uniform sampler3D uNoise;
+out vec4 color;
+
+float n(vec3 p) { return textureLod(uNoise, p * (1.0/32.0), 0.0).r; }
+vec2 field(vec3 p) {
+    float r = length(p.xy);
+    float angle = atan(p.y, p.x + .00001);
+    float swirl = 2.0*angle - 4.65*log(r+.24) + p.z*2.35 - uTime*.31;
+    vec3 q = vec3(p.xy, p.z*.82);
+    float coarse = n(q*1.24);
+    float billow = coarse*.55 + n(q*3.6)*.30 + n(q*8.5)*.15;
+    float arm = cos(swirl + (coarse-.5)*2.2);
+    float stream = cos(swirl*2.0 + .92 + (billow-.5)*2.4);
+    float filament = n(vec3(p.xy*.48, p.z*1.7)*11.0);
+    float disc = 1.0-smoothstep(.15,.92,abs(p.z + .37*sin(angle + r*1.45) + .23*(coarse-.5)));
+    float envelope = smoothstep(.12,.49,r) * (1.0-smoothstep(1.45,2.65,r));
+    float main = smoothstep(.05,.76,arm*.31 + billow*.81);
+    float wisps = smoothstep(.46,.83, stream*.18 + billow*.55 + filament*.29);
+    float d = disc * envelope * (main*.75 + wisps*.25);
+    return vec2(d, billow);
+}
+void main() {
+    vec2 xy = (gl_FragCoord.xy - .5*uSize) / uSize.y;
+    vec3 ray = normalize(uCamera * vec3(xy*.94,1.0));
+    float mid = -dot(uEye,ray);
+    float span = sqrt(max(0.0,2.68*2.68-dot(uEye,uEye)+mid*mid));
+    float near = max(.06,mid-span), far = mid+span;
+    vec3 sum = vec3(0);
+    float trans = 1.0;
+    if (far > near) {
+        float stride=(far-near)/48.0;
+        float t=near+stride*.5;
+        for(int i=0;i<48;++i,t+=stride) {
+            vec3 p=uEye+ray*t;
+            vec2 f=field(p);
+            if(f.x<.002) continue;
+            float neighbor=field(p+vec3(-.14,.15,-.14)).x;
+            float edge=smoothstep(.01,.28,f.x-neighbor);
+            float soft=smoothstep(.22,.75,f.y);
+            vec3 shade=mix(vec3(.065,.092,.18),vec3(.40,.19,.10),soft);
+            vec3 light=mix(shade,vec3(1.50,.91,.47),edge*.82);
+            float a=1.0-exp(-f.x*stride*2.4);
+            sum+=trans*a*light;
+            trans*=1.0-a;
+            if(trans<.018) break;
+        }
+    }
+    vec3 sky=vec3(.007,.010,.023)+vec3(.014,.015,.025)*exp(-dot(xy,xy)*2.8);
+    color=vec4(pow(1.0-exp(-(sum*1.25+trans*sky)),vec3(.68)),1.0);
+}
+</script>
+<script src="shader-stage.js"></script>
+</html>
