@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴岚流云 · Weather Mother R88</title>
+<style>
+body{margin:0;background:#101227;color:#fff3dc;font:14px system-ui}
+canvas{position:fixed;inset:0;width:100%;height:100%;}
+
+aside{position:fixed;max-width:calc(100% - 36px);flex-wrap:wrap;justify-content:center;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 10px;background:#211b27eb;border:1px solid #ba97646a;border-radius:14px;white-space:nowrap}
+aside input,aside select{font:inherit;max-width:100px} label{white-space:nowrap} input[type=number]{width:6em} #speed{width:82px;vertical-align:middle} button{color:inherit;background:#3a2c39;border:1px solid #a08367;border-radius:8px;padding:6px 9px;cursor:pointer}
+#message{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#stats{font-variant-numeric:tabular-nums}
+@media(max-width:500px){#hint{display:none}}
+</style>
+<canvas data-orbit data-cloud tabindex="0" aria-label="三维晴岚流云。拖动环视，滚轮缩放。"></canvas>
+<p id="message" role="status" hidden></p>
+<aside aria-label="流云控制">
+  <label>种子 <input id="seed" type="number" min="0" max="999999999" step="1" value="1"></label>
+  <button id="random" type="button">随机</button>
+  <label>云速 <input id="speed" type="range" min="0" max="3" value="1" step="0.05"> <output id="speedValue">1.00×</output></label>
+  <label>画质 <select id="quality"><option value="auto">自动</option><option value="2k">2K · 2560 × 1440</option><option value="4k">4K · 3840 × 2160</option></select></label>
+  <button id="reset" type="button">重置镜头</button>
+  <button id="play" type="button">暂停</button>
+  <span id="stats">启动中</span>
+</aside>
+<script id="frag" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+precision highp sampler3D;
+uniform vec2 uSize;
+uniform vec3 uEye, uSeed;
+uniform mat3 uCamera;
+uniform float uTime;
+uniform sampler3D uNoise;
+out vec4 color;
+
+float n(vec3 p) { return textureLod(uNoise, p * (1.0/32.0), 0.0).r; }
+float density(vec3 p) {
+    vec3 q = p + uSeed + vec3(uTime * .14, 0.0, uTime * .055);
+    float cover = n(q * .46);
+    float shape = .60 * n(q * 1.08) + .28 * n(q * 2.35) + .12 * n(q * 5.3);
+    float height = p.y - .34 * (cover - .5);
+    float field = shape + (cover - .5) * .78 - abs(height) * .53;
+    return smoothstep(.42, .63, field) * (1.0 - smoothstep(.42, .85, abs(height)));
+}
+void main() {
+    vec2 xy = (gl_FragCoord.xy - uSize * .5) / uSize.y;
+    vec3 ray = normalize(uCamera * vec3(xy * .94, 1.0));
+    vec3 sky = mix(vec3(.49,.73,.94), vec3(.19,.42,.69), smoothstep(-.17,.85,ray.y));
+    float dy = abs(ray.y) > .0001 ? ray.y : (ray.y < 0.0 ? -.0001 : .0001);
+    vec2 slab = (vec2(-1.05,1.05) - uEye.y) / dy;
+    float start = max(.04, min(slab.x,slab.y));
+    float end = min(19.0, max(slab.x,slab.y));
+    vec3 sum = vec3(0);
+    float trans = 1.0;
+    if (end > start) {
+        float depthRange = end - start;
+        float previous = start;
+        for (int i=0;i<48;++i) {
+            float u = float(i + 1) / 48.0;
+            float next = start + depthRange * u * (.58 + .42*u);
+            float stride = next - previous;
+            float t = .5 * (previous + next);
+            previous = next;
+            vec3 p = uEye + ray*t;
+            float d = density(p) * (1.0 - smoothstep(11.0,19.0,t));
+            if (d > .001) {
+                float blocker = density(p + vec3(-.22,.27,.12));
+                float lit = clamp(.83 + (d-blocker)*.61 + p.y*.22, .3, 1.0);
+                vec3 cloud = mix(vec3(.47,.57,.68),vec3(.99,.97,.92),lit);
+                cloud = mix(cloud, sky, smoothstep(8.0,19.0,t)*.72);
+                float a = 1.0-exp(-d*stride*2.6);
+                sum += cloud*a*trans;
+                trans *= 1.0-a;
+                if (trans < .015) break;
+            }
+        }
+    }
+    color = vec4(sum + trans*sky,1);
+}
+</script>
+<script src="shader-stage.js"></script>
+</html>
