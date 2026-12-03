@@ -1,0 +1,236 @@
+const alpineLibrary = String.raw`
+float alpineHash(vec2 cell) {
+  vec3 p = fract(vec3(cell.xyx) * vec3(.1277,.1039,.1373));
+  p += dot(p,p.yzx+19.19);
+  return fract((p.x+p.z)*p.y);
+}
+float alpineNoise(vec2 p) {
+  vec2 cell=floor(p), section=fract(p);
+  vec2 weight=section*section*(3.-2.*section);
+  float lower=mix(alpineHash(cell),alpineHash(cell+vec2(1,0)),weight.x);
+  float upper=mix(alpineHash(cell+vec2(0,1)),alpineHash(cell+vec2(1,1)),weight.x);
+  return mix(lower,upper,weight.y);
+}
+const mat2 alpineTurn=mat2(.866,.5,-.5,.866);
+const vec3 alpineSun=vec3(-.701,.615,.360);
+
+float alpineRidge(vec2 p) {
+  return 1.-abs(2.*alpineNoise(p)-1.);
+}
+float alpineTerrainBase(vec2 p) {
+  float fold=2.6*sin(p.y*.082+.8)+.85*sin(p.y*.22);
+  float shoulder=smoothstep(-1.8,13.6,p.x-fold);
+  float ridgeWide=alpineRidge(alpineTurn*p*.104+8.1);
+  float ridgeMid=alpineRidge(alpineTurn*p*.29+6.9);
+  float noise=alpineNoise(vec2(.118*p.x,.20*p.y)+vec2(5,7));
+  float right=shoulder*(3.7+2.30*ridgeWide+2.6*noise);
+  float left=1.0-smoothstep(-20.,-1.5,p.x+3.*sin(.10*p.y));
+  float back=smoothstep(11.,36.,p.y);
+  float frontMass=3.90*exp(-dot((p-vec2(7.2,1.9))*vec2(.118,.156),(p-vec2(7.2,1.9))*vec2(.118,.156)));
+  float westPeak=6.3*exp(-dot((p-vec2(-11.,23.))*vec2(.132,.12),(p-vec2(-11.,23.))*vec2(.132,.12)));
+  float basin=2.7*alpineNoise(p*.12+1.6);
+  return -.43+right+left*(2.1+4.45*ridgeWide)*back
+      +back*(2.5+4.68*ridgeWide)+frontMass+westPeak+basin+ridgeMid*.64;
+}
+float alpineGradedRidges(vec2 p) {
+  float outHeight=0.;
+  float amplitude=.48;
+  float wear=1.;
+  for(int i=0;i<4;i++) {
+    float shape=alpineNoise(p);
+    float ridge=1.-abs(2.*shape-1.);
+    outHeight+=amplitude*mix(shape,ridge,.69)*wear;
+    wear=mix(.67,1.,ridge);
+    p=alpineTurn*p*2.13+vec2(1.26,6.6);
+    amplitude*=.53;
+  }
+  return outHeight;
+}
+float alpineElevation(vec2 pos) {
+  vec2 p=alpineTurn*pos;
+  vec2 warp=vec2(alpineNoise(p*.29+16.5),alpineNoise(p*.32-6.6))-.5;
+  vec2 q=p+warp*1.71;
+  float blocks=alpineGradedRidges(q*vec2(.52,.73));
+  float drainage=alpineRidge(vec2(q.x*.82,q.y*.34)+vec2(.32*pos.x,-.33*pos.y));
+  return alpineTerrainBase(pos)+1.64*blocks-.29*drainage*drainage;
+}
+float alpineRelief(vec2 pos, float pixelSpan) {
+  vec2 p=alpineTurn*pos;
+  p+=.27*(vec2(alpineNoise(p*2.2),alpineNoise(p*2.7-1.))-.5);
+  float plate=alpineRidge(p*vec2(4.1,5.1));
+  float grit=alpineNoise(p*vec2(9.1,10.4)+7.6);
+  float chip=alpineRidge(p*18.6);
+  float sand=alpineNoise(p*37.7);
+  return .096*plate*(1.-smoothstep(.075,.20,pixelSpan))
+       +.049*grit*(1.-smoothstep(.035,.115,pixelSpan))
+       +.021*chip*(1.-smoothstep(.015,.056,pixelSpan))
+       +.010*sand*(1.-smoothstep(.007,.029,pixelSpan));
+}
+float alpineGap(vec3 eye,vec3 ray,float distance) {
+  vec3 p=eye+ray*distance;
+  return p.y-alpineElevation(p.xz);
+}
+float alpineTrace(vec3 eye,vec3 ray) {
+  if(ray.y>.002 && eye.y>36.) return -1.;
+  float t=.06;
+  float gap=alpineGap(eye,ray,t);
+  for(int i=0;i<178;i++) {
+    if(t>=200.) break;
+    float next=min(t+clamp(gap*.27,.016,3.7),200.);
+    float nextGap=alpineGap(eye,ray,next);
+    if(gap>=0. && nextGap<=0.) {
+      float low=t,high=next;
+      for(int j=0;j<6;j++) {
+        float mid=(low+high)*.5;
+        if(alpineGap(eye,ray,mid)>0.) low=mid; else high=mid;
+      }
+      return (low+high)*.5;
+    }
+    if(nextGap>=0. && nextGap<.004+next*.00042) return next;
+    t=next;
+    gap=nextGap;
+  }
+  return -1.;
+}
+
+vec2 alpineTrack(float time) {
+  return vec2(1.6+2.95*sin(time*.120-.48)-.054*time,-10.8+time*1.03);
+}
+void alpineCamera(float time,out vec3 eye,out mat3 basis) {
+  vec2 track=alpineTrack(time);
+  float height=0.;
+  for(int i=-2;i<=2;i++) {
+    float w=(i==0?3.:abs(i)==1?2.:1.);
+    height+=w*alpineTerrainBase(alpineTrack(time+.53*float(i)));
+  }
+  float reveal=.5-.5*cos(time*.22);
+  float clearance=4.55+3.0*reveal;
+  eye=vec3(track.x,max(height/9.+clearance,alpineElevation(track)+1.57),track.y);
+  float opening=sin(time*.186+.25);
+  vec3 aim=normalize(vec3(.048+.118*cos(time*.175)-.273*reveal,-.050-.045*opening+.020*reveal,1.));
+  vec3 right=normalize(cross(vec3(0,1,0),aim));
+  vec3 up=cross(aim,right);
+  float bank=.068+.13*cos(time*.194+.7);
+  basis=mat3(right*cos(bank)-up*sin(bank),up*cos(bank)+right*sin(bank),aim);
+}
+vec3 alpineSky(vec3 eye,vec3 ray,float time) {
+  float level=max(0.,ray.y);
+  vec3 sky=mix(vec3(.72,.81,.96),vec3(.41,.57,.86),smoothstep(0.,.56,level+.10));
+  float towardSun=max(dot(ray,alpineSun),0.);
+  sky+=vec3(.14,.10,.081)*pow(towardSun,8.);
+  if(ray.y>.006) {
+    vec2 q=(eye.xz+ray.xz*(39.-eye.y)/max(.016,ray.y))*vec2(.015,.055);
+    q+=vec2(time*.012,-time*.008);
+    float drift=alpineNoise(q*.61+5.8);
+    q.y+=.77*drift;
+    float wisp=.60*alpineNoise(q)+.27*alpineNoise(q*2.36+7.1)+.13*alpineNoise(q*5.19);
+    float veil=smoothstep(.43,.76,wisp)*smoothstep(.012,.054,ray.y);
+    sky=mix(sky,vec3(.88,.91,.98),veil*.42);
+  }
+  return sky;
+}
+vec3 alpineColor(vec3 eye,vec3 ray,float time,float pixelAngle,out float distanceHit) {
+  vec3 sun=alpineSun;
+  float hit=alpineTrace(eye,ray);
+  distanceHit=hit;
+  if(hit<0.) return alpineSky(eye,ray,time);
+  vec3 p=eye+ray*hit;
+  float pixelSpan=hit*pixelAngle;
+  float e=max(.013,min(pixelSpan*.71,.088));
+  vec2 x=vec2(e,0),z=x.yx;
+  float h0=alpineElevation(p.xz);
+  float hx=alpineElevation(p.xz+x), lx=alpineElevation(p.xz-x);
+  float hz=alpineElevation(p.xz+z), lz=alpineElevation(p.xz-z);
+  vec3 slope=normalize(vec3(lx-hx,2.*e,lz-hz));
+  float reliefX=alpineRelief(p.xz+x,pixelSpan)-alpineRelief(p.xz-x,pixelSpan);
+  float reliefZ=alpineRelief(p.xz+z,pixelSpan)-alpineRelief(p.xz-z,pixelSpan);
+  vec3 n=normalize(vec3(lx-hx-reliefX,2.*e,lz-hz-reliefZ));
+
+  vec2 bed=vec2(p.x*.60+p.z*.29,p.y*1.73+p.z*.37-p.x*.27);
+  float seam=alpineNoise(bed*1.47+2.6);
+  float grain=alpineNoise(alpineTurn*p.xz*3.8+vec2(p.y*.63));
+  float grit=mix(alpineNoise(p.xz*19.3+vec2(p.y*.91)),.5,smoothstep(.019,.075,pixelSpan));
+  float iron=smoothstep(.29,.76,alpineNoise(p.xz*1.19+vec2(6.9,p.y*.49)));
+  float fracture=1.-smoothstep(.026,.14+min(pixelSpan,.08),abs(alpineNoise(bed*vec2(1.56,1.15)+4.7)*2.-1.));
+  vec3 rock=mix(vec3(.18,.143,.119),vec3(.44,.274,.169),iron);
+  rock*=mix(.54,1.39,.35*grain+.37*seam+.28*grit)*(1.-.29*fracture);
+
+  float trough=clamp((hx+lx+hz+lz-4.*h0)/max(.019,4.*e*e),-1.,1.);
+  float shelter=.50+.50*dot(slope,vec3(.777,.205,-.595));
+  float drift=alpineNoise(alpineTurn*p.xz*vec2(.91,1.73)+3.4);
+  float pocket=.62*alpineNoise(p.xz*4.8+vec2(p.y*.59,-p.y*.96))+.38*alpineRidge(alpineTurn*p.xz*9.8+vec2(.62*p.y));
+  float frost=alpineNoise(p.xz*9.4+.4*p.y);
+  float windBand=alpineNoise(p.xz*.29+vec2(3.5,p.y*.53));
+  float height=smoothstep(4.35,8.6,p.y+2.6*(windBand-.5)+1.42*(drift-.5));
+  float bank=slope.y+.13*trough+.21*shelter;
+  float hold=smoothstep(.23,.76,bank+.23*(pocket-.5));
+  float snow=smoothstep(.19,.76,height*hold+.27*(pocket-.5)+.14*(grain-.5)+.10*(frost-.5));
+  snow*=smoothstep(.09,.42,slope.y+.11*pocket);
+  float scoured=smoothstep(.46,.71,.43*windBand+.28*drift+.20*grain+.09*pocket);
+  snow*=1.-scoured*(.42+.41*(1.-slope.y));
+  vec3 snowColor=mix(vec3(.54,.64,.78),vec3(.93,.93,.96),.49+.26*pocket+.14*grit);
+  n=normalize(mix(n,slope,snow*.07));
+  snowColor*=mix(.84,1.12,.41*grit+.59*frost);
+  vec3 surface=mix(rock,snowColor,snow);
+  float light=max(dot(sun,n),0.);
+  float face=smoothstep(.6,3.1,p.y+.55*seam);
+  float shadow=1.;
+  float stepLength=.35;
+  for(int i=0;i<12;i++) {
+    vec3 shade=p+sun*stepLength;
+    float separation=shade.y-alpineElevation(shade.xz);
+    shadow=min(shadow,smoothstep(-.08,.27+stepLength*.045,separation));
+    stepLength=stepLength*1.37+.12;
+    if(shadow<.015) break;
+  }
+  vec3 color=surface*(vec3(.31,.43,.65)*(.67+.33*n.y)
+    +vec3(2.86,2.16,1.60)*light*mix(.13,1.,shadow)*mix(.72,1.,face));
+  color+=vec3(.23,.34,.48)*snow*.15*(.53+.47*shadow);
+  color+=vec3(.12,.077,.048)*light*shadow*(1.-snow)*fracture*grain;
+  float haze=1.-exp(-pow(hit*.016,1.48));
+  return mix(color,vec3(.43,.59,.80),haze*.91);
+}
+
+vec3 alpineFrame(vec2 pixel,vec2 size,float time,out vec4 flow) {
+  flow=vec4(0.);
+  vec2 uv=(pixel-.5*size)/size.y;
+  vec3 eye;
+  mat3 camera;
+  alpineCamera(time,eye,camera);
+  vec3 view=vec3(uv,1.50);
+  if(uGeoOn>.5) {
+    view=geoLens(view);
+    eye+=camera*uGeoOffset;
+    eye.y=max(eye.y,alpineElevation(eye.xz)+.65);
+  }
+  vec3 ray=normalize(camera*view);
+  float distanceHit;
+  float pixelAngle=1./(1.50*size.y);
+  vec3 color=alpineColor(eye,ray,time,pixelAngle,distanceHit);
+  if(distanceHit>0. && uGeoOn<.5) {
+    vec3 before;
+    mat3 earlier;
+    alpineCamera(time-.0667,before,earlier);
+    vec3 previous=transpose(earlier)*(eye+ray*distanceHit-before);
+    if(previous.z>.15) {
+      vec2 oldPosition=1.50*previous.xy/previous.z;
+      vec2 displacement=(oldPosition-uv)*vec2(size.y/size.x,1.);
+      vec2 quantized=round(clamp(displacement*(1.62+1.05*smoothstep(1.,9.,time)),-.14,.14)*(32766./.14)+32768.);
+      flow=vec4(floor(quantized/256.),mod(quantized,256.))/255.;
+    }
+  }
+  vec3 graded=pow(max(color,0.)/(1.+max(color,0.)*.24),vec3(.78));
+  return graded*(1.-.22*dot(uv,uv));
+}
+`;
+
+export const alpineFlight = {
+  name:'高山飞越',
+  english:'Alpine Flyover',
+  high:true,
+  travel:[18,10,32],
+  stride:.55,
+  source:'o=vec4(alpineFrame(FC.xy,r,t,motionField),1.);',
+  depthMotionBlur:true,
+  library:alpineLibrary
+};
