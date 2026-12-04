@@ -21,8 +21,8 @@ function address(id,push){const url=new URL(location.href);url.searchParams.dele
 function show(id,push=true){
  const item=cases.find(x=>x[0]===id);closeFrame();active=item?.[0]||null;
  $('overview').hidden=!!active;$('caseView').hidden=!active;document.body.classList.toggle('viewing',!!active);address(active,push);
- if(!item){document.title='石头材质工作台 · KAOPU';lastCard?.focus({preventScroll:true});return;}
- $('viewerTitle').textContent=item[1]+' / '+item[2];document.title=item[1]+' '+item[2]+' · 石头材质工作台';$('viewerStatus').textContent='正在载入实时材质…';
+ if(!item){document.title='KAOPU 材质工作台 · 图形总台';lastCard?.focus({preventScroll:true});return;}
+ $('viewerTitle').textContent=item[1]+' / '+item[2];document.title=item[1]+' '+item[2]+' · KAOPU 材质工作台';$('viewerStatus').textContent='正在载入实时材质…';
  frame=document.createElement('iframe');frame.id='caseFrame';frame.title=item[1]+' '+item[2]+' 完整材质控制室';frame.allow='fullscreen';frame.setAttribute('allowfullscreen','');
  frame.src=(['wet','iq','volcanic','analytic'].includes(id)?'anchors-r16.html':'study-r01/index.html')+'?case='+id+'&embedded=1&v=20261007';
  $('frameHost').append(frame);$('backToOverview').focus({preventScroll:true});window.scrollTo(0,0);
