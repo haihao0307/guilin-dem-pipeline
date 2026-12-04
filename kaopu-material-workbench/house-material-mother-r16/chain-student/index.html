@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#081329" />
+    <meta
+      name="description"
+      content="张力铁链三维材质观察。转动视角、拉紧链节并切换不同的程序岩体。"
+    />
+    <title>张力铁链 · Material Mother R14</title>
+    <meta name="twitter:image:alt" content="Rusted steel chains stretching across a dark blue cavern.">
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "box3d.js/inline": "https://cdn.jsdelivr.net/npm/box3d.js@0.1.1/dist/box3d.inline.mjs",
+          "three": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@a70ee1ad92a681b7b8c42d23b6ede4febb28b25c/build/three.webgpu.js",
+          "three/webgpu": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@a70ee1ad92a681b7b8c42d23b6ede4febb28b25c/build/three.webgpu.js",
+          "three/tsl": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@a70ee1ad92a681b7b8c42d23b6ede4febb28b25c/build/three.tsl.js",
+          "three/addons/": "https://cdn.jsdelivr.net/gh/mrdoob/three.js@a70ee1ad92a681b7b8c42d23b6ede4febb28b25c/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main>
+      <canvas
+        tabindex="0"
+        aria-label="张力铁链三维视窗。拖动或按方向键转动，滚轮或加减键缩放，按住右键或按住 Shift 拖动拉紧，空格暂停。"
+      ></canvas>
+    </main>
+    <footer id="controls" aria-label="张力铁链控制">
+      <strong>张力铁链</strong>
+      <label>岩组 <select data-scene></select></label>
+      <label>拖动 <select data-mode><option value="orbit">转动</option><option value="pull">拉紧</option></select></label>
+      <button type="button" data-closer aria-label="推近镜头">＋</button>
+      <button type="button" data-farther aria-label="拉远镜头">−</button>
+      <button type="button" data-reset>复位视角</button>
+      <button type="button" data-rotate aria-pressed="false">自动旋转</button>
+      <button type="button" data-auto aria-pressed="true">自动拉紧</button>
+      <button type="button" data-pause>暂停</button>
+      <label>精度 <select data-precision><option value="native">默认</option><option value="2K">2K</option><option value="4K">4K</option></select></label>
+      <output data-size></output>
+      <a href="LICENSE" target="_blank" rel="noopener">MIT</a>
+    </footer>
+    <div id="status" role="status">正在生成学生铁链…</div>
+    <script type="module" src="bootstrap.js"></script>
+  </body>
+</html>
