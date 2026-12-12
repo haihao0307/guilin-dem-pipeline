@@ -1,0 +1,218 @@
+{
+  "role": "Material Mother lab",
+  "name": "张力铁链",
+  "study": {
+    "materialFields": "student-material.js",
+    "chainModel": "original chain geometry, dynamics and material graph plus adjustable steel treatments",
+    "rockCarriers": "Five pairs from carrier-shapes.mjs; each independent shape seed changes axes, cutter directions/depth and shearing. Local surface is sampled at load time, centered and uniformly normalized. Mounting socket and six port contacts are fitted to the resulting surface.",
+    "referencePayloads": false,
+    "interaction": "Perspective orbit with dolly, continuous camera rotation independent of simulation pause, and hold-to-load the live chain",
+    "deviceRecovery": "R08 signals WebGPU device loss with the current material, camera controls, scene, seed and interaction mode so the student viewport can restart at native precision. The old physical fracture phase is reset.",
+    "objectRegistry": "carrier-shapes.mjs: TENSION_OBJECTS",
+    "scenery": "Distant floating rocks instance the same seeded carrier families with independent scene transforms. Physics journey seeds parameterize cycle sequence separately from rock shape seeds.",
+    "waterFilm": {
+      "settings": "../water-film.mjs",
+      "runtime": "../moss-student/water-film-nodes.js",
+      "surface": "Carrier mineral diffuse tint plus a separate dielectric clearcoat reflection lobe with independently adjustable film roughness. Coverage accounts for the lower normal-incidence reflection of water relative to the renderer clearcoat default. Underlying mineral roughness is unchanged.",
+      "scope": "Carrier rock and rock scenery. Steel, collision, fitted ports, forces and fracture are unaffected."
+    }
+  },
+  "runtime": {
+    "entry": "index.html?embedded=1",
+    "WebGPU": true,
+    "threeCommit": "a70ee1ad92a681b7b8c42d23b6ede4febb28b25c",
+    "box3dVersion": "0.1.1",
+    "bytes": 163876,
+    "files": {
+      "LICENSE": {
+        "bytes": 1063,
+        "sha256": "43c09c842cc3b8e01e63eb9f8577d466aede09b81867cead7dc4c0121f184052",
+        "unchangedFromAttributedMITSource": true
+      },
+      "atmosphere.js": {
+        "bytes": 6749,
+        "sha256": "1ecc9a04fcd2668d307f4f44d22f497c63561248b5b6ad9c452e6333955f9793",
+        "unchangedFromAttributedMITSource": true
+      },
+      "bootstrap.js": {
+        "bytes": 455,
+        "sha256": "f41e0e5dd61ceff11fa15f159961783c33f82d8ca6455f445263b7b65ee27706",
+        "unchangedFromAttributedMITSource": false
+      },
+      "breaking-chain.js": {
+        "bytes": 7426,
+        "sha256": "55dc338272434deb3a174b7a2a371d344b851e0484e03d1ef07989036ae8c7c0",
+        "unchangedFromAttributedMITSource": true
+      },
+      "carrier-shapes.mjs": {
+        "bytes": 9094,
+        "sha256": "785286869b0e76a28f5036bc6a716a359e4224b6a6f584f71eee921f94486f85"
+      },
+      "color-grading.js": {
+        "bytes": 2856,
+        "sha256": "418eef2023d195a05d029cd743d6ef0db1c0dc1ce6e7c5777aca2b8863747be7",
+        "unchangedFromAttributedMITSource": true
+      },
+      "corrosion.js": {
+        "bytes": 7978,
+        "sha256": "460d1da57c0beae953204c6f625f13373ab53a8bb5519d8db51f1dc5326b9624",
+        "unchangedFromAttributedMITSource": false
+      },
+      "debris.js": {
+        "bytes": 3137,
+        "sha256": "6a6cb1f85750cce55e95128830df0c1ec8412ab51d2515ccf67cfd851f9f4fee",
+        "unchangedFromAttributedMITSource": true
+      },
+      "dust.js": {
+        "bytes": 10520,
+        "sha256": "2c0a34bd1d6031cb14d9b7018952f1031d13e0fc69111f51664a7460cd398726",
+        "unchangedFromAttributedMITSource": true
+      },
+      "floating-rocks.js": {
+        "bytes": 2361,
+        "sha256": "2974709c948cee404abec0cbe90b4389bef17bf550fef5af8180403da7fe106e",
+        "unchangedFromAttributedMITSource": false
+      },
+      "index.html": {
+        "bytes": 2696,
+        "sha256": "f7edd1213e735be3748d6568720ed4cdd86b3f6caa5aca67e1137afa55ebad16",
+        "unchangedFromAttributedMITSource": false
+      },
+      "journey.js": {
+        "bytes": 17484,
+        "sha256": "8b5363944db3de8640c62665fc3e370f5b2c8d4b1f7e875dab02b3b84331f76e",
+        "unchangedFromAttributedMITSource": true
+      },
+      "link-shape.js": {
+        "bytes": 2333,
+        "sha256": "36dbceb3c5a8914cd79269911a46b42cc65888cbc2eaba24ba9aad47e591e003",
+        "unchangedFromAttributedMITSource": true
+      },
+      "main.js": {
+        "bytes": 21381,
+        "sha256": "b11484cb87045de4560a701c05f021480f604ce902b0b86aeb4e78ae0bb5d73c",
+        "unchangedFromAttributedMITSource": false
+      },
+      "mist.js": {
+        "bytes": 5062,
+        "sha256": "71bb6f4d030665f8aa2ced4c05afd2948f1e0b6c2a80e9ec19c6eb19c4715140",
+        "unchangedFromAttributedMITSource": true
+      },
+      "mount-steel.js": {
+        "bytes": 2165,
+        "sha256": "236eab0f39eeb659e9745810b69637b9acad076f7d328a24101e4a1e92f32061",
+        "unchangedFromAttributedMITSource": false
+      },
+      "post-processing.js": {
+        "bytes": 2608,
+        "sha256": "28435bcc3218c784ba8e11b9e2516686c7ccaf4588873f760b87771dc7c5cecf",
+        "unchangedFromAttributedMITSource": true
+      },
+      "render-resolution.js": {
+        "bytes": 398,
+        "sha256": "72147b66a86d693226f96386dea24b5c0d8f2390793c42e36452b4a759e79b14",
+        "unchangedFromAttributedMITSource": true
+      },
+      "rock-anchors.js": {
+        "bytes": 5310,
+        "sha256": "7d3e20af640faed6b76045eac662797f6df8a95e31ea2447dce15edf06d4fa68",
+        "unchangedFromAttributedMITSource": true
+      },
+      "rock-assets.js": {
+        "bytes": 5911,
+        "sha256": "4e2b9ec6a7b003556eda25160cf82a3bf4181b3d9a679e74eb58c7e2732621fc",
+        "unchangedFromAttributedMITSource": false
+      },
+      "rock-field.js": {
+        "bytes": 1521,
+        "sha256": "ede9a83030fa4dd2a0af7655fe6e7f0421f56e69c87cc0e80ae20b454775a6dc",
+        "unchangedFromAttributedMITSource": true
+      },
+      "serial-stamps.js": {
+        "bytes": 1132,
+        "sha256": "641e1d064a7792f967fbf9ff3a50b5fed5199b1e012e1145bac8288d72400557",
+        "unchangedFromAttributedMITSource": true
+      },
+      "settings.js": {
+        "bytes": 3219,
+        "sha256": "5bc1673a6ad25698cb182857a9a108d43e7b7726d9c44fb5bbe85b692b9c74d3",
+        "unchangedFromAttributedMITSource": false
+      },
+      "student-material.js": {
+        "bytes": 1222,
+        "sha256": "9604a4b4654f192baa800e3a834a9099b151fbd3df87f520cfe32779024ee8dd",
+        "unchangedFromAttributedMITSource": false
+      },
+      "style.css": {
+        "bytes": 2647,
+        "sha256": "873f1c4dbb6cd4722a91286c9f9c38bec9e9f5b17fe5e89fc8025b9c8c182bd7",
+        "unchangedFromAttributedMITSource": false
+      },
+      "tension-simulation.js": {
+        "bytes": 37148,
+        "sha256": "0801ab8ad5506da0c0f7372bea6da9582dad0440f24b3941c1849c4ec17cbeef",
+        "unchangedFromAttributedMITSource": true
+      }
+    },
+    "framePresets": {
+      "2K": {
+        "longEdge": 2560,
+        "16:9": [
+          2560,
+          1440
+        ]
+      },
+      "4K": {
+        "longEdge": 3840,
+        "16:9": [
+          3840,
+          2160
+        ]
+      }
+    },
+    "frameProjection": "Live viewport aspect drives both drawing-buffer shape and perspective; CSS stage is full frame.",
+    "sharedLocalModules": [
+      "../lab-resolution.mjs",
+      "../moss-student/water-film-nodes.js",
+      "../water-film.mjs"
+    ]
+  },
+  "verification": {
+    "R13": {
+      "browser": "Chrome WebGPU, 980 by 555 CSS pixels, direct pinned CDN dependencies",
+      "groupCount": 5,
+      "uniqueShapeSeeds": 10,
+      "independentFunctionProfiles": 10,
+      "portsPerCarrier": 6,
+      "groupsWithNonblankFrame": 5,
+      "pull": {
+        "groupIndex": 4,
+        "seconds": 1.5,
+        "positiveLoad": 1627.761599137861,
+        "extension": 0.03050494045628069
+      }
+    },
+    "R14": {
+      "browser": "Chrome WebGPU, 980 by 555 CSS pixels, same seed 2 and same physics step at 2 s",
+      "zeroResetRGBMatchesR14Baseline": true,
+      "highRockFilmChangedPixelsGt5": 74735,
+      "totalPixels": 543900,
+      "fittedPortsUnchangedWhileAdjustingFilm": true,
+      "zeroFilmR13RGBChannelRoundoffCount": 3,
+      "zeroFilmR13PixelDifferenceGt5": 0,
+      "roughnessOnlyChangedPixelsGt5": 57331,
+      "roughnessOnlyTest": [
+        0.1,
+        0.59
+      ]
+    }
+  },
+  "revision": "R14",
+  "attribution": {
+    "author": "mrdoob",
+    "work": "Codevember 2026 / 14",
+    "commit": "1734037193f4383c0478cf0f5d84955de599e9b1",
+    "license": "MIT",
+    "scope": "MIT-licensed chain geometry, tensile dynamics, steel rendering and atmospheric presentation retained. Rock definitions and procedural carrier evaluator added by KAOPU."
+  }
+}

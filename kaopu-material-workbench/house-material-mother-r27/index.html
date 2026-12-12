@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Material Mother R27</title>
+  <link rel="icon" type="image/svg+xml" href="../house-material-mother-r03/KAOPULOGO-vector.svg">
+  <style>
+    :root{color-scheme:dark;font:16px/1.45 system-ui,"Microsoft YaHei",sans-serif;color:#eff3eb;background:#14191b;--line:#42504f;--panel:#20292b;--accent:#b7dbcc;--muted:#bdccca;--dock:37px}
+    *{box-sizing:border-box}
+    body{margin:0}
+    [hidden]{display:none!important}
+    a{color:var(--accent)}
+    button,select,input{font:inherit;color:inherit}
+    button{cursor:pointer}
+    button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .action:hover,.action[aria-pressed=true]{border-color:var(--accent);background:#294038}
+    #inspect{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) var(--dock);overflow:hidden}
+    #inspect:has(#surfaceDock:not([hidden])){grid-template-rows:minmax(0,1fr) var(--dock) var(--dock)}
+    #inspect:has(#plantDock:not([hidden])){grid-template-rows:minmax(0,1fr) auto var(--dock) var(--dock)}
+    .stage{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;background:#14191b}
+    .viewport{min-width:0;min-height:0;background:#202627;overflow:hidden;position:relative}
+    .viewport iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100%}
+    .dock{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);padding:4px 5px;min-width:0;overflow:auto hidden;scrollbar-width:none;white-space:nowrap}
+    .dock::-webkit-scrollbar{display:none}
+    .dock>*{flex:none}
+    .action,select{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:3px 6px;font-size:.76rem;line-height:1.4;min-height:25px}
+    #caseTitle{font-size:.77rem;margin:0 4px;font-weight:650}
+    #precision{min-width:58px}
+    #quick{display:flex;align-items:center;gap:4px}
+    #quick label,#surfaceDock label,#plantDock label{display:inline-flex;align-items:center;gap:3px;font-size:.73rem}
+    #quick input[type=range],#surfaceDock input[type=range],#plantDock input[type=range]{width:68px;min-width:0;accent-color:var(--accent)}
+    #quick output,#surfaceDock output,#plantDock output{min-width:2ch;font-variant-numeric:tabular-nums}
+    #plantDock{display:grid;grid-template-rows:var(--dock) var(--dock);padding:0;gap:0;overflow:visible;position:relative;border-top:0}
+    #plantKinds,#plantKindControls,#plantLayerControls{display:flex;align-items:center;justify-content:safe center;gap:6px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+    #plantKinds{position:absolute;bottom:100%;left:0;right:0;padding:0 6px 5px;z-index:2;border:0;background:transparent;scrollbar-width:none;touch-action:pan-x}
+    #plantKinds::-webkit-scrollbar{display:none}
+    #plantKinds > *,#plantKindControls > *,#plantLayerControls > *{flex:none}
+    #plantKindControls,#plantLayerControls{border-top:1px solid #354240;padding:3px 6px}
+    #plantKinds .kind{display:grid;justify-items:center;align-items:end;gap:0;width:clamp(68px,calc((100% - 84px)/15),112px);padding:0 1px;text-align:center;background:none;border:0;color:#f4f7f2;text-shadow:0 1px 3px #000,0 0 4px #1a201b;line-height:1.3}
+    #plantKinds .kind-photo{width:min(100%,clamp(44px,8.5dvh,95px));pointer-events:none;filter:drop-shadow(0 1px 2px #0005);transition:transform .14s ease}
+    #plantKinds .kind:hover .kind-photo{transform:translateY(-2px)}
+    #plantKinds .kind-photo.swatch,.eraser-image{background-image:url("./paint-tools.webp");background-repeat:no-repeat;background-size:700% 100%}
+    .eraser-image{display:inline-block;width:23px;height:23px;vertical-align:middle;background-position:100% 0;margin:-3px 1px -2px -2px}
+    #plantKinds .kind-name{padding:0 0 4px;position:relative;font-size:clamp(10px,.89vw,13px)}
+    #plantKinds .kind-name::after{content:"";width:18px;height:2px;position:absolute;bottom:0;left:calc(50% - 9px);background:transparent}
+    #plantKinds .kind[aria-pressed=true] .kind-name::after{background:currentColor}
+    #plantKinds .kind[aria-pressed=true] .kind-name{color:#e1ffcb;font-weight:650}
+    #plantKinds .kind[data-active=false] .kind-photo{opacity:.66}
+    #plantLayerControls .action{display:inline-flex;align-items:center;gap:2px}
+    #plantLayerControls .brush-link{font-size:.76rem}
+    #plantLayerControls .brush-tools{display:flex;gap:4px;align-items:center}
+    #plantLayerControls .brush-tools input{width:clamp(95px,10vw,202px)}
+    #plantLayerControls .brush-tools label{padding:0 6px;gap:4px}
+    #plantLayerControls .brush-tools::after{content:"";height:18px;width:1px;background:var(--line);margin:0 4px}
+    @media(max-height:570px){#plantKinds .kind-photo{width:38px}#plantKinds .kind-name{font-size:10px}#plantKinds{padding-bottom:2px}}
+    @media(max-width:780px){#plantKindControls,#plantLayerControls{scrollbar-width:none}#plantKinds .kind{width:63px}#plantKinds{gap:3px}}
+    
+    .kind-photo{width:100%;aspect-ratio:1;background:transparent url("./plant-kinds.webp") no-repeat center;}
+    .kind-name{line-height:1.35}
+    #plantKinds .kind[data-active=false] .kind-name{color:var(--muted)}
+    #plantKinds .kind:focus-visible{outline-offset:0}
+    #plantKindControls input[type=range],#plantLayerControls input[type=range]{width:clamp(124px,14vw,235px)}
+    #surfaceDock input[type=range]{width:clamp(82px,8vw,145px)}
+    #bundle-size,#home-size{font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
+    #home-size{margin:0 0 0 auto}
+    #plantKindControls .button-text{min-width:84px}
+
+    #moss-source{font-size:.76rem}
+    #status{margin:0 0 0 5px;font-size:.72rem;color:var(--muted)}
+    #more{position:fixed;inset:auto 6px calc(var(--dock) + 5px) auto;margin:0;width:min(580px,calc(100% - 12px));max-height:calc(100dvh - var(--dock) - 16px);overflow:auto;color:inherit;background:#1d2528;border:1px solid var(--line);border-radius:7px;padding:10px;z-index:4;font-size:.77rem}
+    #more header{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+    #more header h2{font-size:.9rem;margin:0}
+    #more p{color:var(--muted);margin:5px 0}
+    .more-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px 11px;margin:5px 0}
+    .more-controls label{display:inline-flex;align-items:center;gap:4px}
+    .more-controls input[type=range]{width:83px;min-width:0;accent-color:var(--accent)}
+    .more-controls output{min-width:27px;font-variant-numeric:tabular-nums}
+    #filmOptions{margin:8px 0;padding:2px 7px 4px;border:1px solid var(--line);border-radius:4px}
+  </style>
+  <link rel="stylesheet" href="./home-r08.css">
+</head>
+<body data-view="home">
+  <header class="mast" id="mast">
+    <img src="../house-material-mother-r03/KAOPULOGO-vector.svg" width="38" height="31" alt="靠谱">
+    <h1 lang="en">Material Mother</h1><span class="version">R27</span>
+    <span id="home-size" hidden></span>
+  </header>
+  <main>
+    <section id="home" aria-label="岩石与材质">
+      <div class="gallery" id="cards"></div>
+      <section class="second" aria-label="实验室">
+        <h2>实验室</h2>
+        <div class="gallery" id="lab-cards"></div>
+      </section>
+    </section>
+    <section id="inspect" hidden>
+      <div class="stage" id="stage">
+        <div class="viewport" id="student" aria-label="实时三维画布"></div>
+      </div>
+      <div class="dock" id="plantDock" aria-label="植株种类" hidden></div>
+      <div class="dock" id="surfaceDock" aria-label="植株高度与地衣" hidden></div>
+      <div class="dock">
+        <button type="button" class="action" id="back">← 工作台</button>
+        <h2 id="caseTitle"></h2>
+        <select id="case-picker" aria-label="岩石案例"></select>
+        <button type="button" class="action" id="retry" hidden>重试三维</button>
+        <select id="precision" aria-label="实绘精度" disabled>
+          <option value="0">随显示器</option>
+          <option value="960">D1 · 960</option>
+          <option value="2560">2K</option>
+          <option value="3840">4K</option>
+        </select>
+        <div id="quick"></div>
+        <button type="button" class="action" id="openMore" aria-controls="more" aria-expanded="false" disabled>参数</button>
+        <button type="button" class="action" id="resetView" disabled>镜头复位</button>
+        <button class="action" type="button" id="zoomIn" disabled aria-label="放大">＋</button>
+        <button class="action" type="button" id="zoomOut" disabled aria-label="缩小">−</button>
+        <a id="moss-source" hidden href="https://akella.github.io/codevember-2026/5/" target="_blank" rel="noopener">在新窗口打开原作 ↗</a>
+        <p id="status" role="status"></p>
+        <span id="bundle-size" hidden></span>
+      </div>
+      <dialog id="more" aria-labelledby="parameter-title">
+        <header><h2 id="parameter-title">材质参数</h2><button type="button" class="action" id="closeMore">收起</button></header>
+        <fieldset id="filmOptions" hidden><legend>水膜</legend><div class="more-controls" id="filmAdvanced"></div></fieldset>
+        <fieldset id="lichenOptions" hidden><legend>地衣</legend><div class="more-controls" id="lichenAdvanced"></div></fieldset>
+        <div class="more-controls" id="fxAdvanced"></div>
+        <div class="more-controls" id="fine"></div>
+        <p id="notes"></p>
+      </dialog>
+    </section>
+  </main>
+  <script type="module" src="./workbench.mjs"></script>
+</body>
+</html>
